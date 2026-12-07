@@ -20,6 +20,9 @@ coverage/
 .env.*
 *.jks
 *.keystore
+*.p12
+*.pfx
+keystore-password.txt
 key.properties
 local.properties
 

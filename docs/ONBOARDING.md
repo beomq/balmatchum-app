@@ -33,11 +33,12 @@ Flutter 3.47.5 / Dart 3.13.4가 나와야 합니다. 첫 실행은 SDK·패키�
 fvm dart format --output=none --set-exit-if-changed lib test tool integration_test test_driver
 fvm flutter analyze
 fvm flutter test
-fvm flutter build apk --debug
+fvm flutter build apk --debug --flavor dev
 fvm flutter devices
 ```
 
-기기를 선택한 뒤 `fvm flutter run -d "기기-ID"`로 실행합니다. `SERVER_URL`을 지정하지
+Android 기기를 선택한 뒤 `fvm flutter run --flavor dev -d "기기-ID"`로 실행합니다.
+iOS는 flavor 없이 기존 `fvm flutter run -d "기기-ID"`를 사용합니다. `SERVER_URL`을 지정하지
 않으면 연결 버튼이 비활성화되는 것이 정상입니다. [서버 연결 예제](ENVIRONMENT.md)를
 따르면 명시적 버튼 동작까지 확인할 수 있습니다.
 
@@ -47,9 +48,10 @@ macOS의 iOS 컴파일 확인:
 fvm flutter build ios --simulator --debug
 ```
 
-산출물은 `build/app/outputs/flutter-apk/app-debug.apk`,
+산출물은 `build/app/outputs/flutter-apk/app-dev-debug.apk`,
 `build/ios/iphonesimulator/Runner.app`입니다. debug APK는 배포용 릴리스가 아닙니다.
 실기기 서명·스토어 등록은 이 절차에 포함되지 않습니다.
+Android Dev 서명 AAB는 [전용 빌드 안내](ANDROID_DEV.md)를 따릅니다.
 
 ## 알려진 분석 제한과 장애 확인 순서
 

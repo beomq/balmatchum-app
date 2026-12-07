@@ -13,6 +13,7 @@
 2. [환경 설정](docs/ENVIRONMENT.md): `SERVER_URL`, 기기별 실행, 공개 설정과 비밀값 경계.
 3. [팀 개발 규칙](docs/TEAM.md): 코드 경계, 클라이언트 갱신, 브랜치·리뷰·QA.
 4. 자동화 에이전트도 [AGENTS.md](AGENTS.md)와 위 저장소 내부 문서를 따릅니다.
+5. [Android Dev AAB](docs/ANDROID_DEV.md): Dev flavor, 전용 서명, 번들 검증과 인계.
 
 ## 현재 기준
 

@@ -26,14 +26,15 @@ Android Studio emulator에서 개발 호스트의 서버:
 ```sh
 DEVICE_ID='여기에-Android-emulator-ID'
 SERVER_URL='http://10.0.2.2:58099/'
-fvm flutter run -d "$DEVICE_ID" --dart-define=SERVER_URL="$SERVER_URL"
+fvm flutter run --flavor dev -d "$DEVICE_ID" --dart-define=SERVER_URL="$SERVER_URL"
 ```
 
 실기기의 localhost는 개발 Mac이 아닙니다. 실기기에서 접근 가능한 별도 API URL이
 필요합니다. URL은 스킴과 마지막 `/`를 포함하고 환경별 올바른 호스트를 사용합니다.
 설정 변경 후에는 기존 실행을 끝내고 새 인자로 다시 빌드/실행하세요.
 Android HTTP 허용은 `android/app/src/debug/AndroidManifest.xml`에만 있습니다.
-운영 HTTP 예외나 환경별 flavor는 구성하지 않았습니다.
+운영 HTTP 예외는 없습니다. Android dev/prod flavor와 Dev 서명은
+[Android Dev 안내](ANDROID_DEV.md)를 따릅니다. iOS flavor는 변경하지 않았습니다.
 
 개발 호스트에서 생성 Client smoke:
 
