@@ -297,6 +297,8 @@ final accountDeletionProvider = Provider<AccountDeletion?>((ref) {
       final googleMarker = await _googleSignInMarker(account);
       if (await googleMarker.exists()) await googleMarker.delete();
       final directory = await getApplicationSupportDirectory();
+      final photoCache = Directory('${directory.path}/photo-cache/$account');
+      if (await photoCache.exists()) await photoCache.delete(recursive: true);
       for (final suffix in ['', '.tmp']) {
         final file = File('${directory.path}/steps-$account.json$suffix');
         if (await file.exists()) await file.delete();
