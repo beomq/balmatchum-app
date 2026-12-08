@@ -38,7 +38,7 @@ jobs:
       ANDROID_PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME }}
       PLAY_TRACK: ${{ vars.PLAY_TRACK }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validate deployment target
         shell: bash
         run: |

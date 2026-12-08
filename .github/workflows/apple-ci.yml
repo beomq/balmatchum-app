@@ -33,7 +33,7 @@ jobs:
       APP_BUNDLE: ${{ matrix.bundle }}
       ADMOB_IOS_APP_ID: ${{ vars[matrix.environment == 'dev' && 'ADMOB_IOS_APP_ID_DEV' || 'ADMOB_IOS_APP_ID_PROD'] }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Verify hosted Xcode and SDKs
