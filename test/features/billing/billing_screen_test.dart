@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../../support/a11y_guidelines.dart';
 import '../../support/duo_viewports.dart';
 import 'billing_fakes.dart';
 
@@ -101,6 +102,19 @@ Future<void> _pick(WidgetTester tester, String id) async {
 }
 
 void main() {
+  testWidgets('billing and a picked plan meet the accessibility guidelines', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester);
+    await tester.pumpAndSettle();
+    await expectMeetsA11yGuidelines(tester);
+    await _pick(tester, 'test.monthly');
+    await tester.pumpAndSettle();
+    await expectMeetsA11yGuidelines(tester);
+    handle.dispose();
+  });
+
   for (final width in [390.0, 1440.0]) {
     for (final brightness in Brightness.values) {
       testWidgets('billing live UI $width $brightness', (tester) async {

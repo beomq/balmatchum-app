@@ -164,7 +164,9 @@ Widget screen({
   WardrobeStore? after,
   Key? key,
   Future<void> Function()? subscribe,
+  ThemeData? theme,
 }) => MaterialApp(
+  theme: theme,
   home: WardrobeScreen(
     key: key,
     dog: FirstMeetingCatalog.byId('maltese'),
