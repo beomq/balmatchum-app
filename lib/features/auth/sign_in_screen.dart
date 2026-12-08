@@ -200,7 +200,8 @@ class _SignInScreenState extends State<SignInScreen> {
             // The 22 pt box is painted in a 40 pt slot, 9 pt from its label.
             horizontalTitleGap: 0,
             minLeadingWidth: 0,
-            minTileHeight: 44,
+            // Android's 48 pt minimum tap target; iOS asks for 44.
+            minTileHeight: kMinInteractiveDimension,
             checkboxScaleFactor: _SignInLayout.checkboxScale,
             // 5 scaled by 22/18 is Pen's 6 pt corner.
             checkboxShape: RoundedRectangleBorder(
