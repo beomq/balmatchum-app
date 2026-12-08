@@ -468,19 +468,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Duo outer panel paints an empty side rail', (tester) async {
-    // Given the measured iPhone Duo outer panel.
-    useDuoViewport(tester, 'outer portrait');
-    // When the sign-in screen is shown.
-    await tester.pumpWidget(
-      duoHost(const SignInScreen(starter: NotConnectedSignInStarter())),
-    );
-    await tester.pumpAndSettle();
-    // Then the side column is painted with no rail button, beside the form.
-    expectEmptyDuoRail(tester);
-    expect(tester.getRect(_age).right, lessThanOrEqualTo(382));
-    expect(tester.takeException(), isNull);
-  });
+  for (final MapEntry(key: viewport, value: rail) in duoRailColumns.entries) {
+    testWidgets('Duo $viewport paints an empty side rail', (tester) async {
+      // Given a Duo panel whose side column carries the rail.
+      useDuoViewport(tester, viewport);
+      // When the sign-in screen is shown.
+      await tester.pumpWidget(
+        duoHost(const SignInScreen(starter: NotConnectedSignInStarter())),
+      );
+      await tester.pumpAndSettle();
+      // Then the side column is painted with no rail button, beside the form.
+      expectEmptyDuoRail(tester, viewport);
+      expect(tester.getRect(_age).right, lessThanOrEqualTo(rail.column.left));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('normal iPhone sign-in has no side rail', (tester) async {
     // Given an ordinary iPhone safe area.
