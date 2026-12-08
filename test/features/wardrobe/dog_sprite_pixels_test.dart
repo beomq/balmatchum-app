@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/pump_until.dart';
+
 const size = Size(512, 512);
 final boundaryKey = GlobalKey();
 
@@ -35,11 +37,23 @@ Future<Uint8List> render(
       await precacheImage(AssetImage(asset), context);
     }
   });
-  // The layered sprite decodes through image streams; let them deliver.
-  for (var i = 0; i < 3; i++) {
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump();
-  }
+  await pumpUntil(
+    tester,
+    () =>
+        tester
+            .widgetList<RawImage>(find.byType(RawImage))
+            .every((image) => image.image != null) &&
+        (child is! DogSprite ||
+            child.look == null ||
+            find
+                .descendant(
+                  of: find.byType(DogSprite),
+                  matching: find.byType(CustomPaint),
+                )
+                .evaluate()
+                .isNotEmpty),
+  );
+  await tester.pump();
   final bytes = await tester.runAsync(() async {
     final boundary = context.findRenderObject()! as RenderRepaintBoundary;
     final image = await boundary.toImage();

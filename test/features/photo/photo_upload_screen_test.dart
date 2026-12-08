@@ -73,13 +73,51 @@ Future<PhotoScreenState> openScreen(
   return state;
 }
 
-/// Lets real decoding and the JPEG isolate finish, then settles frames.
-Future<void> drain(WidgetTester tester, PhotoScreenState state) async {
-  for (var i = 0; i < 4; i++) {
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.runAsync(() => idle(state));
-    await tester.pumpAndSettle();
-  }
+/// Waits for editor/list changes and the thumbnails' own loading futures.
+Future<void> drain(
+  WidgetTester tester,
+  PhotoScreenState state, {
+  bool Function()? done,
+}) async {
+  await tester.runAsync(() async {
+    final ready = Completer<void>();
+    void changed() {
+      if (!state.editor.busy &&
+          !(state.uploader?.loadingPhotos ?? false) &&
+          (done?.call() ?? true) &&
+          !ready.isCompleted) {
+        ready.complete();
+      }
+    }
+
+    state.editor.addListener(changed);
+    state.uploader?.addListener(changed);
+    try {
+      changed();
+      await ready.future.timeout(const Duration(seconds: 20));
+    } finally {
+      state.editor.removeListener(changed);
+      state.uploader?.removeListener(changed);
+    }
+  });
+  await tester.pumpAndSettle();
+  final thumbnails = tester.widgetList<FutureBuilder<Uint8List>>(
+    find.byType(FutureBuilder<Uint8List>),
+  );
+  await tester.runAsync(() async {
+    await Future.wait([for (final thumbnail in thumbnails) ?thumbnail.future])
+        .timeout(const Duration(seconds: 20));
+  });
+  await tester.pumpAndSettle();
+  await tester.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage(
+        (element.widget as Image).image,
+        element,
+      ).timeout(const Duration(seconds: 20));
+    }
+  });
+  await tester.pump();
 }
 
 Future<void> uploadSettled(WidgetTester tester, PhotoScreenState state) async {
@@ -278,7 +316,12 @@ void main() {
       () =>
           tester.tap(find.byKey(const ValueKey('photo_upload_delete_confirm'))),
     );
-    await drain(tester, state);
+    await drain(
+      tester,
+      state,
+      done: () =>
+          state.uploader!.photos!.every((photo) => photo.photoId != first),
+    );
     expect(transport.views.map((v) => v.photoId), isNot(contains(first)));
     expect(item, findsNothing);
 
@@ -286,7 +329,7 @@ void main() {
     await tester.runAsync(
       () => tester.tap(find.byKey(ValueKey('photo_upload_${second.uuid}'))),
     );
-    await drain(tester, state);
+    await drain(tester, state, done: () => state.editor.photo != null);
     expect(find.byKey(const ValueKey('photo_canvas')), findsOneWidget);
     // Opening an uploaded photo does not upload it again.
     expect(state.uploader!.phase, UploadPhase.idle);
