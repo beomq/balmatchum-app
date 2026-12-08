@@ -26,9 +26,9 @@ platform :ios do
     app_id = target == 'dev' ? '6816329763' : '6816329577'
     # Per-target profiles: Swift package resource bundles must not receive one.
     profiles = if target == 'dev'
-      { 'Runner' => 'Balmatchum Dev AppStore', 'BalmatchumWatch' => 'Balmatchum Dev Watch AppStore' }
+      { 'Runner' => 'Balmatchum Dev AppStore' }
     else
-      { 'Runner' => 'Balmatchum AppStore', 'BalmatchumWatch' => 'Balmatchum Watch AppStore' }
+      { 'Runner' => 'Balmatchum AppStore' }
     end
     root = File.expand_path('../..', __dir__)
     output = File.expand_path(ENV.fetch('APPLE_OUTPUT_DIR'))
@@ -51,7 +51,7 @@ platform :ios do
 
     # Caller supplies a restricted temporary keychain and cleans it in always/finally.
     match(type: 'appstore', readonly: true, git_url: 'git@github.com:beomq/balmatchum-signing.git',
-      git_branch: 'main', team_id: 'Q4E6NKD9VN', app_identifier: [bundle, "#{bundle}.watchkitapp"],
+      git_branch: 'main', team_id: 'Q4E6NKD9VN', app_identifier: [bundle],
       keychain_name: ENV.fetch('MATCH_KEYCHAIN_NAME'), keychain_password: ENV.fetch('MATCH_KEYCHAIN_PASSWORD'))
     identities = ApplePackage.command('security', 'find-identity', '-v', '-p', 'codesigning', ENV.fetch('MATCH_KEYCHAIN_NAME'))
     UI.user_error!('Expected match identity missing') unless identities.include?('854F9BAF7FF80F154488723861262200C0F9960D')

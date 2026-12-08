@@ -25,15 +25,13 @@
 실패하면 서버 프로세스 → 세션 유효성 → 앱 연결 오류 → 서버 기록 순서로 확인한다.
 토큰을 로그나 Git에 넣지 않는다.
 
-## Watch 포함 iOS 빌드
+## 첫 출시 iOS 빌드
 
 ```sh
 fvm flutter build ios --simulator --debug --flavor dev -d <simulator-id>
 ```
 
-Flutter 3.47.5는 Watch 동반 앱을 감지해야 `-sdk iphonesimulator` 강제 지정을
-생략한다. `ios/BalmatchumWatch/Info.plist`는 실제 Watch 빌드의 입력이면서
-Flutter의 `<target>/Info.plist` 탐색 경로다. `COMPANION_BUNDLE_IDENTIFIER`는
-Runner에서는 해당 flavor의 앱 식별자, Watch에서는 동반 iPhone 식별자로 치환된다.
-로그에 `Watch companion app found.`가 있어야 한다. 이 설정을 xcconfig에만
-숨기면 공유 Swift 패키지가 watchOS용으로만 해석되어 iOS import가 실패할 수 있다.
+첫 출시에서는 Runner가 Watch 타깃을 빌드하거나 포함하지 않는다.
+보존된 Watch 타깃 때문에 Flutter가 `Watch companion app found.`를 출력할 수 있지만,
+이 로그는 Watch 포함 여부의 증거가 아니다. 실제 Runner.app에 `Watch/`가 없어야 한다.
+공유 Swift 패키지와 재활성화 절차는 [첫 출시 Watch 제외](WATCH_FIRST_RELEASE.md)를 따른다.

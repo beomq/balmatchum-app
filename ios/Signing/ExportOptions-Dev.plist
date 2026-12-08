@@ -18,8 +18,6 @@
     <dict>
         <key>com.beomq.balmatchum.dev</key>
         <string>Balmatchum Dev AppStore</string>
-        <key>com.beomq.balmatchum.dev.watchkitapp</key>
-        <string>Balmatchum Dev Watch AppStore</string>
     </dict>
 </dict>
 </plist>

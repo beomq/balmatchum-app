@@ -1,5 +1,8 @@
 # watchOS 아이콘 통합 검증 — 2026-09-28
 
+> 과거 Watch 포함 빌드의 기록이다. 현재 Runner는 모든 구성에서 Watch를 제외한다.
+> 현재 계약과 재활성화 절차는 [첫 출시 Watch 제외](WATCH_FIRST_RELEASE.md)를 따른다.
+
 ## 범위와 구성
 
 - 기존 `ios/Runner.xcodeproj`에 단일 SwiftUI `BalmatchumWatch` 타깃을 추가했다. 실행 화면은 검정 배경뿐이며 제품 기능은 없다.
