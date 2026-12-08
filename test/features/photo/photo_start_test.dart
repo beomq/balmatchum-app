@@ -141,7 +141,7 @@ void main() {
     expect(find.byKey(const ValueKey('photo_canvas')), findsOneWidget);
   });
 
-  testWidgets('a photo that cannot be read keeps the start and says so', (
+  testWidgets('local decode failure retries preparation and can succeed', (
     tester,
   ) async {
     final adapter = FakePhotoAdapter()..next = Uint8List.fromList([1, 2, 3]);
@@ -150,6 +150,17 @@ void main() {
     expect(state.editor.photo, isNull);
     expect(find.byKey(const ValueKey('photo_pick_error')), findsOneWidget);
     expect(find.byKey(const ValueKey('photo_pick_retry')), findsOneWidget);
+    adapter.next = await tester.runAsync(photoFixture);
+    final transitions = <bool>[];
+    void changed() => transitions.add(state.editor.busy);
+    state.editor.addListener(changed);
+    await tapAndWait(tester, state, 'photo_pick_retry');
+    state.editor.removeListener(changed);
+    expect(transitions, [true, false]);
+    expect(state.editor.isError, isFalse);
+    expect(state.editor.photo, isNotNull);
+    expect(find.byKey(const ValueKey('photo_canvas')), findsOneWidget);
+    expect(find.byKey(const ValueKey('photo_pick_error')), findsNothing);
   });
 
   testWidgets('a pick in flight locks both picks and the way out', (
