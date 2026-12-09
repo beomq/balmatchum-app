@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Free runner disk space
         # The Android debug APK build ran out of disk twice (PRs #68, #72).
         # Remove toolchains this job never uses; the Android SDK under

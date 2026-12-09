@@ -34,7 +34,7 @@ jobs:
       DELIVERY_MODE: ${{ ((github.event_name == 'push' && github.ref_name != 'chore/cicd-validation') || (github.event_name == 'workflow_dispatch' && inputs.target == 'dev' && github.ref == 'refs/heads/develop')) && vars.APPLE_UPLOAD_ENABLED == 'true' && 'upload' || 'verify' }}
       DELIVERY_TARGET: ${{ matrix.target != 'selected' && matrix.target || (github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'prod' || 'dev')) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Verify exact source and toolchain
