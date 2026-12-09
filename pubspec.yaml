@@ -10,7 +10,7 @@ dependencies:
   balmatchum_client:
     git:
       url: https://github.com/beomq/balmatchum-server.git
-      ref: 6f0fb1406e684d5ce2db5f3312997d6d5d05f027
+      ref: 8c9733660fc70e9dd92de15877f4464ce90273d7
       path: client/
   flutter:
     sdk: flutter

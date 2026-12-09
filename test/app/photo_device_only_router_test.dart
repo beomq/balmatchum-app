@@ -35,9 +35,6 @@ class _Server extends Client {
     bool authenticated = true,
   }) async {
     calls.add('$endpoint.$method');
-    if (endpoint == 'photo' && method == 'listMine') {
-      return <PhotoView>[] as T;
-    }
     throw StateError('Unexpected server call: $endpoint.$method');
   }
 }
