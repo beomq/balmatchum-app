@@ -161,7 +161,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('records_day_${date.day}')));
-    expect(await opened.future, date);
+    await tester.pump();
+    expect(opened.isCompleted, isFalse);
+    final detail = find.byKey(const ValueKey('records_open_day'));
+    await tester.ensureVisible(detail);
+    await tester.tap(detail);
+    expect(await opened.future.timeout(const Duration(seconds: 20)), date);
     await capture('reward-calendar');
     final sdk = LocalSsvSdk();
     final ads = await createAdsController(client, sdk: sdk);
