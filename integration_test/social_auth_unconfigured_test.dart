@@ -40,11 +40,7 @@ void main() {
         ),
         matching: find.byType(TextButton),
       );
-      for (final provider in [
-        SignInProvider.google,
-        SignInProvider.apple,
-        SignInProvider.naver,
-      ]) {
+      for (final provider in [SignInProvider.google, SignInProvider.apple]) {
         await tester.ensureVisible(button(provider));
         await tester.tap(button(provider));
         await tester.pumpAndSettle();

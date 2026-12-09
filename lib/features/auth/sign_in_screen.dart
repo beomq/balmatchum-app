@@ -217,7 +217,8 @@ class _SignInScreenState extends State<SignInScreen> {
             locale: const Locale('ko'),
             size: _SignInLayout.buttonHeight,
             spacing: _SignInLayout.buttonGap,
-            // Owner order (9.1 ③): Kakao, Naver, Apple, Google.
+            // Owner order (9.1 ③): Kakao, Apple, Google. Naver stays off until
+            // Naver approves the login review; the first release ships without it.
             items: [
               SocialButton(
                 social: Social.kakao,
@@ -226,14 +227,6 @@ class _SignInScreenState extends State<SignInScreen> {
                 onPressed: _starting
                     ? null
                     : () => _start(SignInProvider.kakao),
-              ),
-              SocialButton(
-                social: Social.naver,
-                logo: 'assets/social/naver.png',
-                appearance: SocialButtonAppearance.light,
-                onPressed: _starting
-                    ? null
-                    : () => _start(SignInProvider.naver),
               ),
               if (showApple)
                 SocialButton(
