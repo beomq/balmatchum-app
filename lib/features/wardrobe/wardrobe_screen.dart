@@ -1186,34 +1186,41 @@ class _ColourChips extends StatelessWidget {
           label: store.colourName(id),
           child: GestureDetector(
             key: ValueKey('${keyPrefix}_$id'),
+            behavior: HitTestBehavior.opaque,
             onTap: () => onSelect(id),
-            child: Container(
-              width: 36,
-              height: 36,
-              margin: const EdgeInsets.only(right: Space.s2),
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: id == selected
-                      ? MeetingColors.ink
-                      : Colors.transparent,
-                  width: 2,
-                ),
-              ),
-              child: Opacity(
-                opacity: disabled.contains(id) ? 0.35 : 1,
-                child: DecoratedBox(
+            // A 48 pt tap target (Android's minimum) around the 36 pt
+            // swatch; the room right of it is the gap to the next one.
+            child: SizedBox.square(
+              dimension: kMinInteractiveDimension,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(store.colour(id)?.swatch ?? 0xFF999999),
+                    border: Border.all(
+                      color: id == selected
+                          ? MeetingColors.ink
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                  child: Opacity(
+                    opacity: disabled.contains(id) ? 0.35 : 1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(store.colour(id)?.swatch ?? 0xFF999999),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      const SizedBox(width: Space.s1),
       Flexible(
         child: Text(
           store.colourName(selected),
@@ -1231,7 +1238,9 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(4),
+    // The top and bottom insets sit inside each tab, so a tab's tap target
+    // is the control's full 48 pt height (Android's minimum).
+    padding: const EdgeInsets.symmetric(horizontal: Space.s1),
     decoration: BoxDecoration(
       color: MeetingColors.soft,
       borderRadius: BorderRadius.circular(14),
@@ -1249,21 +1258,27 @@ class _Tabs extends StatelessWidget {
               selected: t == tab,
               child: GestureDetector(
                 key: ValueKey('wardrobe_tab_${t.name}'),
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onTab(t),
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: t == tab ? ProductColors.raised : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    label,
-                    style: meetingType(
-                      15,
-                      20,
-                      t == tab ? FontWeight.w800 : FontWeight.w600,
-                      t == tab ? MeetingColors.ink : MeetingColors.muted,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.s1),
+                  child: Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: t == tab
+                          ? ProductColors.raised
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      label,
+                      style: meetingType(
+                        15,
+                        20,
+                        t == tab ? FontWeight.w800 : FontWeight.w600,
+                        t == tab ? MeetingColors.ink : MeetingColors.muted,
+                      ),
                     ),
                   ),
                 ),

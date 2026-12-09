@@ -5,6 +5,7 @@ import 'package:balmatchum_app/app/router.dart';
 import 'package:balmatchum_app/features/auth/sign_in_screen.dart';
 import 'package:balmatchum_app/features/auth/sign_in_starter.dart';
 import 'package:balmatchum_app/features/bootstrap/presentation/bootstrap_screen.dart';
+import 'package:balmatchum_app/features/first_meeting/meeting_theme.dart';
 import 'package:balmatchum_app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:social_signin_kit/social_signin_kit.dart';
 
+import '../../support/a11y_guidelines.dart';
 import '../../support/duo_viewports.dart';
 
 class _Starter implements SignInStarter {
@@ -50,10 +52,13 @@ void main() {
     TargetPlatform platform = TargetPlatform.iOS,
     bool confirmAge = true,
     Future<bool> Function(Uri url)? openUrl,
+    ThemeData? theme,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData(platform: platform),
+        theme:
+            theme?.copyWith(platform: platform) ??
+            ThemeData(platform: platform),
         home: openUrl == null
             ? SignInScreen(starter: starter)
             : SignInScreen(starter: starter, openUrl: openUrl),
@@ -192,6 +197,36 @@ void main() {
     expect(list.items.map((item) => item.social), contains(Social.apple));
     expect(_social, findsNWidgets(4));
   });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('${platform.name} sign-in meets the accessibility guidelines', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      usePhoneViewport(tester);
+      // The app theme the router gives the screen.
+      await mount(
+        tester,
+        const NotConnectedSignInStarter(),
+        platform: platform,
+        confirmAge: false,
+        theme: meetingTheme(),
+      );
+      await expectMeetsA11yGuidelines(
+        tester,
+        contrastExempt: {naverLoginLabel},
+      );
+      // The notice a provider tap raises before the age confirmation.
+      await tester.tap(_social.first);
+      await tester.pumpAndSettle();
+      expect(find.text(_ageRequired), findsOneWidget);
+      await expectMeetsA11yGuidelines(
+        tester,
+        contrastExempt: {naverLoginLabel},
+      );
+      handle.dispose();
+    });
+  }
 
   testWidgets('completed Kakao outcomes expose status without leaving login', (
     tester,

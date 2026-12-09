@@ -5,6 +5,8 @@ import 'package:balmatchum_app/features/quiz/quiz_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y_guidelines.dart';
+
 const quiz = QuizView(
   date: '2027-01-04',
   questionId: 'q1',
@@ -138,4 +140,34 @@ void main() {
     expect(find.byType(ListTile), findsOneWidget);
     expect(submits, 0);
   });
+
+  testWidgets(
+    'the daily quiz and its result meet the accessibility guidelines',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      usePhoneViewport(tester, height: 1400);
+      await tester.pumpWidget(
+        host(
+          DailyQuizScreen(
+            loadQuiz: () async => quiz,
+            submitAnswer: (_, answer) async => answered(answer),
+            onBack: () {},
+            onHome: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectMeetsA11yGuidelines(tester);
+      await tester.tap(find.byKey(const ValueKey('quiz_choice_1')));
+      // Settled: mid-way, the submit label still fades in from its
+      // disabled colour.
+      await tester.pumpAndSettle();
+      await expectMeetsA11yGuidelines(tester);
+      await tester.tap(find.byKey(const ValueKey('quiz_submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('아쉽지만 오답이에요'), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+      handle.dispose();
+    },
+  );
 }

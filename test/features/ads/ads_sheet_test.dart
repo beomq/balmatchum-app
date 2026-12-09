@@ -1,10 +1,12 @@
 import 'package:balmatchum_app/features/ads/ads_controller.dart';
 import 'package:balmatchum_app/features/ads/ads_sheet.dart';
+import 'package:balmatchum_app/features/first_meeting/meeting_theme.dart';
 import 'package:balmatchum_app/features/records/product_page.dart'
     show PixelIcon;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y_guidelines.dart';
 import 'ads_fakes.dart';
 
 void main() {
@@ -104,4 +106,37 @@ void main() {
       });
     }
   }
+
+  testWidgets('every sheet status meets the accessibility guidelines', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    usePhoneViewport(tester);
+    // The privacy options link shows too, as it does where consent applies.
+    final controller = AdsController(
+      server: FakeAdsServer([]),
+      sdk: FakeAdsSdk([])..privacyOptionsRequired = true,
+    );
+    addTearDown(controller.dispose);
+    for (final status in AdsStatus.values) {
+      controller.status = status;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: meetingTheme(),
+          home: Scaffold(
+            body: AdsSheet(
+              key: ValueKey(status),
+              controller: controller,
+              purpose: 'dailyReward',
+              targetDate: '2026-10-19',
+              targetRevision: 2,
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(ValueKey('ads_status_${status.name}')), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+    }
+    handle.dispose();
+  });
 }

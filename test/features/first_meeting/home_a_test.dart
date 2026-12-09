@@ -32,6 +32,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverpod_auth_core_flutter/serverpod_auth_core_flutter.dart';
 
+import '../../support/a11y_guidelines.dart';
 import '../../support/duo_viewports.dart';
 import '../billing/billing_http_harness.dart'
     show BillingMemoryAuth, presentBilling;
@@ -477,6 +478,18 @@ void main() {
       tester.widget<GoalRing>(find.byType(GoalRing));
   ButtonStyleButton point(WidgetTester tester) =>
       tester.widget<ButtonStyleButton>(key('home_reward'));
+
+  testWidgets('the home meets the accessibility guidelines', (tester) async {
+    final handle = tester.ensureSemantics();
+    usePhoneViewport(tester, height: 1400);
+    await pumpHome(
+      tester,
+      product: productFor(HomeServer()),
+      read: available(6840),
+    );
+    await expectMeetsA11yGuidelines(tester);
+    handle.dispose();
+  });
 
   group('state', () {
     Future<HomeGoal> goalOf(DailyStepsResult result) async {

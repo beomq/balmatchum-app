@@ -168,7 +168,10 @@ class SettingsScreen extends StatelessWidget {
               onTap: open,
               borderRadius: const BorderRadius.all(Radius.circular(12)),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                // Android's 48 pt minimum tap target.
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(

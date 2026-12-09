@@ -10,7 +10,9 @@ import 'meeting_theme.dart';
 abstract final class OnboardingMetrics {
   /// Gap between the step bar's parts, the preset cards and the footer.
   static const gap = 10.0;
-  static const stepNav = 44.0;
+
+  /// Pen's 44 pt back slot grown to Android's 48 pt minimum tap target.
+  static const stepNav = kMinInteractiveDimension;
   static const stepBack = 24.0;
   static const segment = 6.0;
   static const segmentGap = 6.0;
@@ -29,13 +31,15 @@ abstract final class OnboardingMetrics {
   static const stageRadius = 20.0;
   static const stageDog = 180.0;
   static const segmentRadius = 12.0;
-  static const segmentOption = 44.0;
+
+  /// Pen's 44 pt option grown to Android's 48 pt minimum tap target.
+  static const segmentOption = kMinInteractiveDimension;
   static const segmentOptionRadius = 8.0;
   static const sexIcon = 20.0;
 }
 
 /// `Onboarding/Step Nav` (`OKEkN`): back, one segment per step and
-/// `step/total`. A null [onBack] keeps the 44 pt slot empty, as the meeting
+/// `step/total`. A null [onBack] keeps the back slot empty, as the meeting
 /// header does while the Duo rail carries back or a save is running.
 class OnboardingStepNav extends StatelessWidget {
   const OnboardingStepNav({
