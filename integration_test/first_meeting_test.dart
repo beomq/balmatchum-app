@@ -47,7 +47,6 @@ void main() {
       for (final asset in [
         'assets/first_meeting/brand.png',
         'assets/social/kakao.png',
-        'assets/social/naver.png',
         'assets/social/apple.png',
         'assets/social/google.png',
       ])

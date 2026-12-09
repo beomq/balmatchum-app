@@ -148,7 +148,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final label in ['카카오', '네이버', 'Apple', 'Google']) {
+      for (final label in ['카카오', 'Apple', 'Google']) {
         final button = find.textContaining(label).first;
         await tester.ensureVisible(button);
         await tester.pumpAndSettle();

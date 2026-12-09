@@ -46,13 +46,7 @@ void main() {
       final c = await walkedTo(step);
       addTearDown(c.dispose);
       await show(tester, c);
-      // The Dev login step draws the provider buttons, Naver's included.
-      await expectMeetsA11yGuidelines(
-        tester,
-        contrastExempt: step == FirstMeetingStep.login
-            ? {naverLoginLabel}
-            : const {},
-      );
+      await expectMeetsA11yGuidelines(tester);
       handle.dispose();
     });
   }

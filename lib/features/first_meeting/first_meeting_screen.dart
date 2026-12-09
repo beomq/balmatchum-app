@@ -484,7 +484,6 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
             items: [
               for (final entry in [
                 (Social.kakao, 'kakao'),
-                (Social.naver, 'naver'),
                 (Social.apple, 'apple'),
                 (Social.google, 'google'),
               ])

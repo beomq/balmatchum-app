@@ -34,6 +34,11 @@ final _age = find.byKey(const ValueKey('sign_in_age_confirmation'));
 final _privacy = find.byKey(const ValueKey('sign_in_privacy_policy'));
 
 /// A provider's button by its brand, never by its place in the list.
+/// Naver has no button until its login review passes.
+final _offered = SignInProvider.values.where(
+  (provider) => provider != SignInProvider.naver,
+);
+
 Finder _button(SignInProvider provider) => find.descendant(
   of: find.byWidgetPredicate(
     (widget) => widget is SocialButton && widget.social.name == provider.name,
@@ -72,7 +77,7 @@ void main() {
     }
   }
 
-  for (final provider in SignInProvider.values) {
+  for (final provider in _offered) {
     testWidgets('${provider.name} tap before age confirmation starts nothing', (
       tester,
     ) async {
@@ -185,17 +190,16 @@ void main() {
     final list = tester.widget<SocialButtonList>(find.byType(SocialButtonList));
     expect(list.items.map((item) => item.social), [
       Social.kakao,
-      Social.naver,
       Social.google,
     ]);
-    expect(_social, findsNWidgets(3));
+    expect(_social, findsNWidgets(2));
   });
 
   testWidgets('iOS keeps the Apple button', (tester) async {
     await mount(tester, const NotConnectedSignInStarter());
     final list = tester.widget<SocialButtonList>(find.byType(SocialButtonList));
     expect(list.items.map((item) => item.social), contains(Social.apple));
-    expect(_social, findsNWidgets(4));
+    expect(_social, findsNWidgets(3));
   });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
@@ -212,18 +216,12 @@ void main() {
         confirmAge: false,
         theme: meetingTheme(),
       );
-      await expectMeetsA11yGuidelines(
-        tester,
-        contrastExempt: {naverLoginLabel},
-      );
+      await expectMeetsA11yGuidelines(tester);
       // The notice a provider tap raises before the age confirmation.
       await tester.tap(_social.first);
       await tester.pumpAndSettle();
       expect(find.text(_ageRequired), findsOneWidget);
-      await expectMeetsA11yGuidelines(
-        tester,
-        contrastExempt: {naverLoginLabel},
-      );
+      await expectMeetsA11yGuidelines(tester);
       handle.dispose();
     });
   }
@@ -260,16 +258,14 @@ void main() {
   ) async {
     await mount(tester, const NotConnectedSignInStarter());
     final list = tester.widget<SocialButtonList>(find.byType(SocialButtonList));
-    // Owner order (9.1 ③).
+    // Owner order (9.1 ③); Naver waits for its login review.
     expect(list.items.map((item) => item.social), [
       Social.kakao,
-      Social.naver,
       Social.apple,
       Social.google,
     ]);
     expect(list.items.map((item) => item.logo), [
       'assets/social/kakao.png',
-      'assets/social/naver.png',
       'assets/social/apple.png',
       'assets/social/google.png',
     ]);
@@ -281,7 +277,6 @@ void main() {
     // Each provider keeps its own official colors; only the order moved.
     expect(list.items.map((item) => item.appearance), [
       SocialButtonAppearance.providerDefault,
-      SocialButtonAppearance.light,
       SocialButtonAppearance.providerDefault,
       SocialButtonAppearance.light,
     ]);
@@ -294,7 +289,6 @@ void main() {
     final tops = [
       for (final provider in [
         SignInProvider.kakao,
-        SignInProvider.naver,
         SignInProvider.apple,
         SignInProvider.google,
       ])
@@ -307,7 +301,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final provider in SignInProvider.values) {
+  for (final provider in _offered) {
     testWidgets(
       '${provider.name} dispatch disables all buttons until outcome',
       (tester) async {
@@ -466,9 +460,9 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
     await tester.tap(_age);
     await tester.pumpAndSettle();
-    await tester.tap(_button(SignInProvider.naver));
+    await tester.tap(_button(SignInProvider.google));
     await tester.pumpAndSettle();
-    expect(calls, [SignInProvider.naver]);
+    expect(calls, [SignInProvider.google]);
     container.read(routerProvider).go('/greeting');
     await tester.pumpAndSettle();
     expect(find.byType(BootstrapScreen), findsOneWidget);
