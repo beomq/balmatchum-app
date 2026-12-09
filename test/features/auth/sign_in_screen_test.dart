@@ -5,6 +5,7 @@ import 'package:balmatchum_app/app/router.dart';
 import 'package:balmatchum_app/features/auth/sign_in_screen.dart';
 import 'package:balmatchum_app/features/auth/sign_in_starter.dart';
 import 'package:balmatchum_app/features/bootstrap/presentation/bootstrap_screen.dart';
+import 'package:balmatchum_app/features/first_meeting/meeting_theme.dart';
 import 'package:balmatchum_app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:social_signin_kit/social_signin_kit.dart';
 
+import '../../support/a11y_guidelines.dart';
 import '../../support/duo_viewports.dart';
 
 class _Starter implements SignInStarter {
@@ -32,6 +34,11 @@ final _age = find.byKey(const ValueKey('sign_in_age_confirmation'));
 final _privacy = find.byKey(const ValueKey('sign_in_privacy_policy'));
 
 /// A provider's button by its brand, never by its place in the list.
+/// Naver has no button until its login review passes.
+final _offered = SignInProvider.values.where(
+  (provider) => provider != SignInProvider.naver,
+);
+
 Finder _button(SignInProvider provider) => find.descendant(
   of: find.byWidgetPredicate(
     (widget) => widget is SocialButton && widget.social.name == provider.name,
@@ -50,10 +57,13 @@ void main() {
     TargetPlatform platform = TargetPlatform.iOS,
     bool confirmAge = true,
     Future<bool> Function(Uri url)? openUrl,
+    ThemeData? theme,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData(platform: platform),
+        theme:
+            theme?.copyWith(platform: platform) ??
+            ThemeData(platform: platform),
         home: openUrl == null
             ? SignInScreen(starter: starter)
             : SignInScreen(starter: starter, openUrl: openUrl),
@@ -67,7 +77,7 @@ void main() {
     }
   }
 
-  for (final provider in SignInProvider.values) {
+  for (final provider in _offered) {
     testWidgets('${provider.name} tap before age confirmation starts nothing', (
       tester,
     ) async {
@@ -180,18 +190,41 @@ void main() {
     final list = tester.widget<SocialButtonList>(find.byType(SocialButtonList));
     expect(list.items.map((item) => item.social), [
       Social.kakao,
-      Social.naver,
       Social.google,
     ]);
-    expect(_social, findsNWidgets(3));
+    expect(_social, findsNWidgets(2));
   });
 
   testWidgets('iOS keeps the Apple button', (tester) async {
     await mount(tester, const NotConnectedSignInStarter());
     final list = tester.widget<SocialButtonList>(find.byType(SocialButtonList));
     expect(list.items.map((item) => item.social), contains(Social.apple));
-    expect(_social, findsNWidgets(4));
+    expect(_social, findsNWidgets(3));
   });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('${platform.name} sign-in meets the accessibility guidelines', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      usePhoneViewport(tester);
+      // The app theme the router gives the screen.
+      await mount(
+        tester,
+        const NotConnectedSignInStarter(),
+        platform: platform,
+        confirmAge: false,
+        theme: meetingTheme(),
+      );
+      await expectMeetsA11yGuidelines(tester);
+      // The notice a provider tap raises before the age confirmation.
+      await tester.tap(_social.first);
+      await tester.pumpAndSettle();
+      expect(find.text(_ageRequired), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+      handle.dispose();
+    });
+  }
 
   testWidgets('completed Kakao outcomes expose status without leaving login', (
     tester,
@@ -225,16 +258,14 @@ void main() {
   ) async {
     await mount(tester, const NotConnectedSignInStarter());
     final list = tester.widget<SocialButtonList>(find.byType(SocialButtonList));
-    // Owner order (9.1 ③).
+    // Owner order (9.1 ③); Naver waits for its login review.
     expect(list.items.map((item) => item.social), [
       Social.kakao,
-      Social.naver,
       Social.apple,
       Social.google,
     ]);
     expect(list.items.map((item) => item.logo), [
       'assets/social/kakao.png',
-      'assets/social/naver.png',
       'assets/social/apple.png',
       'assets/social/google.png',
     ]);
@@ -246,7 +277,6 @@ void main() {
     // Each provider keeps its own official colors; only the order moved.
     expect(list.items.map((item) => item.appearance), [
       SocialButtonAppearance.providerDefault,
-      SocialButtonAppearance.light,
       SocialButtonAppearance.providerDefault,
       SocialButtonAppearance.light,
     ]);
@@ -259,7 +289,6 @@ void main() {
     final tops = [
       for (final provider in [
         SignInProvider.kakao,
-        SignInProvider.naver,
         SignInProvider.apple,
         SignInProvider.google,
       ])
@@ -272,7 +301,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final provider in SignInProvider.values) {
+  for (final provider in _offered) {
     testWidgets(
       '${provider.name} dispatch disables all buttons until outcome',
       (tester) async {
@@ -431,9 +460,9 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
     await tester.tap(_age);
     await tester.pumpAndSettle();
-    await tester.tap(_button(SignInProvider.naver));
+    await tester.tap(_button(SignInProvider.google));
     await tester.pumpAndSettle();
-    expect(calls, [SignInProvider.naver]);
+    expect(calls, [SignInProvider.google]);
     container.read(routerProvider).go('/greeting');
     await tester.pumpAndSettle();
     expect(find.byType(BootstrapScreen), findsOneWidget);
@@ -468,19 +497,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Duo outer panel paints an empty side rail', (tester) async {
-    // Given the measured iPhone Duo outer panel.
-    useDuoViewport(tester, 'outer portrait');
-    // When the sign-in screen is shown.
-    await tester.pumpWidget(
-      duoHost(const SignInScreen(starter: NotConnectedSignInStarter())),
-    );
-    await tester.pumpAndSettle();
-    // Then the side column is painted with no rail button, beside the form.
-    expectEmptyDuoRail(tester);
-    expect(tester.getRect(_age).right, lessThanOrEqualTo(382));
-    expect(tester.takeException(), isNull);
-  });
+  for (final MapEntry(key: viewport, value: rail) in duoRailColumns.entries) {
+    testWidgets('Duo $viewport paints an empty side rail', (tester) async {
+      // Given a Duo panel whose side column carries the rail.
+      useDuoViewport(tester, viewport);
+      // When the sign-in screen is shown.
+      await tester.pumpWidget(
+        duoHost(const SignInScreen(starter: NotConnectedSignInStarter())),
+      );
+      await tester.pumpAndSettle();
+      // Then the side column is painted with no rail button, beside the form.
+      expectEmptyDuoRail(tester, viewport);
+      expect(tester.getRect(_age).right, lessThanOrEqualTo(rail.column.left));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('normal iPhone sign-in has no side rail', (tester) async {
     // Given an ordinary iPhone safe area.

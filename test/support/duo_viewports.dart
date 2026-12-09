@@ -38,8 +38,27 @@ void useDuoViewport(WidgetTester tester, String name) {
 Widget duoHost(Widget screen) =>
     MaterialApp(theme: meetingTheme(), home: screen);
 
-/// The outer-portrait side column is painted with no rail button in it.
-void expectEmptyDuoRail(WidgetTester tester) {
+/// Where each fixture with a side column paints the rail: the column, the
+/// button axis and the lowest button's bottom. A fixture missing here has no
+/// side column, so its screens keep their own back and shortcuts.
+const duoRailColumns = {
+  'outer portrait': (
+    column: Rect.fromLTRB(382, 0, 466, 678),
+    axis: 418.0,
+    bottom: 642.0,
+  ),
+  'inner landscape': (
+    column: Rect.fromLTRB(867, 0, 951, 669),
+    axis: 903.0,
+    bottom: 646.0,
+  ),
+};
+
+/// The [viewport]'s side column is painted with no rail button in it.
+void expectEmptyDuoRail(
+  WidgetTester tester, [
+  String viewport = 'outer portrait',
+]) {
   final rail = find.byType(DuoRail);
   expect(rail, findsOneWidget);
   expect(
@@ -55,6 +74,6 @@ void expectEmptyDuoRail(WidgetTester tester) {
     tester.getRect(
       find.descendant(of: rail, matching: find.byType(DecoratedBox)).first,
     ),
-    const Rect.fromLTRB(382, 0, 466, 678),
+    duoRailColumns[viewport]!.column,
   );
 }

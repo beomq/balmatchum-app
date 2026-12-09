@@ -63,7 +63,7 @@ void main() {
 
     await tester.runAsync(() => EffectPresets.load());
     await tester.pumpWidget(host(still: false));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.runAsync(() => EffectPresets.load());
     await tester.pump();
     expect(find.byKey(const ValueKey('set_effect_snow')), findsOneWidget);
     expect(tester.binding.transientCallbackCount, greaterThan(0));

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/a11y_guidelines.dart';
 import '../../../support/duo_viewports.dart';
 
 void main() {
@@ -150,21 +151,23 @@ void main() {
     },
   );
 
-  testWidgets('Duo outer panel paints an empty side rail', (tester) async {
-    // Given the measured iPhone Duo outer panel.
-    useDuoViewport(tester, 'outer portrait');
-    // When the bootstrap screen is shown.
-    await tester.pumpWidget(
-      duoHost(const BootstrapScreen(checkGreeting: null)),
-    );
-    await tester.pumpAndSettle();
-    // Then the side column is painted with no rail button, beside the check.
-    expectEmptyDuoRail(tester);
-    final check = find.byKey(const ValueKey('bootstrap_check_connection'));
-    expect(check.hitTestable(), findsOneWidget);
-    expect(tester.getRect(check).right, lessThanOrEqualTo(382));
-    expect(tester.takeException(), isNull);
-  });
+  for (final MapEntry(key: viewport, value: rail) in duoRailColumns.entries) {
+    testWidgets('Duo $viewport paints an empty side rail', (tester) async {
+      // Given a Duo panel whose side column carries the rail.
+      useDuoViewport(tester, viewport);
+      // When the bootstrap screen is shown.
+      await tester.pumpWidget(
+        duoHost(const BootstrapScreen(checkGreeting: null)),
+      );
+      await tester.pumpAndSettle();
+      // Then the side column is painted with no rail button, beside the check.
+      expectEmptyDuoRail(tester, viewport);
+      final check = find.byKey(const ValueKey('bootstrap_check_connection'));
+      expect(check.hitTestable(), findsOneWidget);
+      expect(tester.getRect(check).right, lessThanOrEqualTo(rail.column.left));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('normal iPhone bootstrap has no side rail', (tester) async {
     // Given an ordinary iPhone safe area.
@@ -181,4 +184,43 @@ void main() {
     expect(find.byType(DuoRail), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'the check and both its results meet the accessibility guidelines',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      usePhoneViewport(tester);
+      // Given a check that fails once, then answers.
+      var calls = 0;
+      await tester.pumpWidget(
+        duoHost(
+          BootstrapScreen(
+            checkGreeting: (name) async {
+              if (++calls == 1) throw Exception('offline');
+              return Greeting(
+                message: name,
+                author: 'test',
+                timestamp: DateTime.utc(2026),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectMeetsA11yGuidelines(tester);
+      // When it is run twice, then the failure and the answer each meet them.
+      for (final shown in [
+        'bootstrap_connection_error',
+        'bootstrap_connection_success',
+      ]) {
+        await tester.tap(
+          find.byKey(const ValueKey('bootstrap_check_connection')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(ValueKey(shown)), findsOneWidget);
+        await expectMeetsA11yGuidelines(tester);
+      }
+      handle.dispose();
+    },
+  );
 }

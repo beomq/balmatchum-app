@@ -9,6 +9,7 @@ import 'package:balmatchum_app/features/watch_sync/watch_bridge.dart';
 
 import '../daily_activity/product_controller_test.dart'
     show AccountRepository, wardrobeStore;
+import '../../support/pump_until.dart';
 
 import 'package:balmatchum_client/balmatchum_client.dart'
     show WardrobeEquipView;
@@ -147,7 +148,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final label in ['카카오', '네이버', 'Apple', 'Google']) {
+      for (final label in ['카카오', 'Apple', 'Google']) {
         final button = find.textContaining(label).first;
         await tester.ensureVisible(button);
         await tester.pumpAndSettle();
@@ -351,10 +352,7 @@ void main() {
         await precacheImage(AssetImage(asset), context);
       }
     });
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump();
-    }
+    await pumpUntil(tester, () => layer.evaluate().isNotEmpty);
     expect(find.image(base), findsOneWidget);
     expect(tester.getRect(layer), tester.getRect(find.image(base)));
     repository.wardrobeState = wardrobeStore();

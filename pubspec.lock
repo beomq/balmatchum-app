@@ -45,8 +45,8 @@ packages:
     dependency: "direct main"
     description:
       path: client
-      ref: "6f0fb1406e684d5ce2db5f3312997d6d5d05f027"
-      resolved-ref: "6f0fb1406e684d5ce2db5f3312997d6d5d05f027"
+      ref: "8c9733660fc70e9dd92de15877f4464ce90273d7"
+      resolved-ref: "8c9733660fc70e9dd92de15877f4464ce90273d7"
       url: "https://github.com/beomq/balmatchum-server.git"
     source: git
     version: "0.0.0"
@@ -521,7 +521,7 @@ packages:
     source: hosted
     version: "0.2.2+1"
   image_picker_platform_interface:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: image_picker_platform_interface
       sha256: "2dee4b4e3be429db71472c9c559c981498070a61af1ba82e0e4986fc5dadc042"

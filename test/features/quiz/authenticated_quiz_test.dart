@@ -17,6 +17,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y_guidelines.dart';
 import '../daily_activity/reward_panel_test.dart' show TestAdsServer, ReadySdk;
 
 QuizQuestion question(int id, {bool answered = false}) => QuizQuestion(
@@ -235,6 +236,21 @@ void main() {
 
   QuizOption option(WidgetTester tester, int id, int index) => tester
       .widget<QuizOption>(find.byKey(ValueKey('quiz_${id}_choice_$index')));
+
+  testWidgets(
+    'the quiz and its judged answer meet the accessibility guidelines',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      usePhoneViewport(tester, height: 1400);
+      await mount(tester);
+      await expectMeetsA11yGuidelines(tester);
+      await tester.tap(find.byKey(const ValueKey('quiz_1_choice_1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('quiz_result_wrong')), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+      handle.dispose();
+    },
+  );
 
   testWidgets('the question and its choices lead; no retry shows by default', (
     tester,

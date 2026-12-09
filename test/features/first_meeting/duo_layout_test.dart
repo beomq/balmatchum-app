@@ -416,44 +416,46 @@ void main() {
       return c;
     }
 
-    for (final (step, previous) in const [
-      (FirstMeetingStep.method, FirstMeetingStep.login),
-      (FirstMeetingStep.question, FirstMeetingStep.method),
-      (FirstMeetingStep.results, FirstMeetingStep.method),
-      (FirstMeetingStep.catalog, FirstMeetingStep.method),
-      (FirstMeetingStep.confirm, FirstMeetingStep.catalog),
-      (FirstMeetingStep.name, FirstMeetingStep.confirm),
-      (FirstMeetingStep.goal, FirstMeetingStep.name),
-    ]) {
-      testWidgets('outer portrait ${step.name} moves back to the rail', (
-        tester,
-      ) async {
-        // Given the measured outer panel at this onboarding step.
-        useDuoViewport(tester, 'outer portrait');
-        final c = await meetingAt(step);
-        await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
-        await tester.pumpAndSettle();
-        // Then back is the only rail button, on the bar axis at the bottom.
-        expect(back.hitTestable(), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(DuoRail),
-            matching: find.byType(IconButton),
-          ),
-          findsOneWidget,
-        );
-        expect(tester.getRect(back).center.dx, closeTo(418, 1));
-        expect(tester.getRect(back).bottom, closeTo(642, 1));
-        expect(find.byTooltip('뒤로'), findsOneWidget);
-        // And the top bar no longer repeats it.
-        expect(topBack, findsNothing);
-        // When the rail back is tapped.
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        // Then the step goes back like the top-bar back did.
-        expect(c.state.step, previous);
-        expect(tester.takeException(), isNull);
-      });
+    for (final MapEntry(key: viewport, value: rail) in duoRailColumns.entries) {
+      for (final (step, previous) in const [
+        (FirstMeetingStep.method, FirstMeetingStep.login),
+        (FirstMeetingStep.question, FirstMeetingStep.method),
+        (FirstMeetingStep.results, FirstMeetingStep.method),
+        (FirstMeetingStep.catalog, FirstMeetingStep.method),
+        (FirstMeetingStep.confirm, FirstMeetingStep.catalog),
+        (FirstMeetingStep.name, FirstMeetingStep.confirm),
+        (FirstMeetingStep.goal, FirstMeetingStep.name),
+      ]) {
+        testWidgets('$viewport ${step.name} moves back to the rail', (
+          tester,
+        ) async {
+          // Given a panel whose side column carries the rail, at this step.
+          useDuoViewport(tester, viewport);
+          final c = await meetingAt(step);
+          await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
+          await tester.pumpAndSettle();
+          // Then back is the only rail button, on the bar axis at the bottom.
+          expect(back.hitTestable(), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(DuoRail),
+              matching: find.byType(IconButton),
+            ),
+            findsOneWidget,
+          );
+          expect(tester.getRect(back).center.dx, closeTo(rail.axis, 1));
+          expect(tester.getRect(back).bottom, closeTo(rail.bottom, 1));
+          expect(find.byTooltip('뒤로'), findsOneWidget);
+          // And the top bar no longer repeats it.
+          expect(topBack, findsNothing);
+          // When the rail back is tapped.
+          await tester.tap(back);
+          await tester.pumpAndSettle();
+          // Then the step goes back like the top-bar back did.
+          expect(c.state.step, previous);
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
 
     testWidgets('authenticated method step shows no back anywhere', (
@@ -468,16 +470,18 @@ void main() {
       await c.initialize();
       expect(c.state.step, FirstMeetingStep.method);
       expect(c.canGoBack, isFalse);
-      // When it shows on the Duo outer panel.
-      useDuoViewport(tester, 'outer portrait');
-      await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
-      await tester.pumpAndSettle();
-      // Then the column is painted without a back button.
-      expect(find.byType(DuoRail), findsOneWidget);
-      expect(back, findsNothing);
-      expect(topBack, findsNothing);
+      for (final viewport in duoRailColumns.keys) {
+        // When it shows on a Duo panel with a side column.
+        useDuoViewport(tester, viewport);
+        await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
+        await tester.pumpAndSettle();
+        // Then the column is painted without a back button.
+        expectEmptyDuoRail(tester, viewport);
+        expect(back, findsNothing);
+        expect(topBack, findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
       // And a normal iPhone shows no top-bar back either.
-      await tester.pumpWidget(const SizedBox.shrink());
       final (_, size, padding) = normalIPhones.first;
       usePadding(tester, size, padding);
       await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
@@ -516,75 +520,92 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('large text keeps back as a 44 pt rail icon', (tester) async {
-      // Given the outer panel with doubled text size at the goal step.
-      useDuoViewport(tester, 'outer portrait');
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final c = await meetingAt(FirstMeetingStep.goal);
-      // When the step is shown.
-      await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
-      await tester.pumpAndSettle();
-      // Then the compact rail keeps the 44 pt back without overflow.
-      expect(tester.getSize(back), const Size.square(44));
-      expect(tester.getRect(back).bottom, closeTo(642, 1));
-      expect(topBack, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+    for (final MapEntry(key: viewport, value: rail) in duoRailColumns.entries) {
+      testWidgets('$viewport large text keeps back as a 44 pt rail icon', (
+        tester,
+      ) async {
+        // Given the panel with doubled text size at the goal step.
+        useDuoViewport(tester, viewport);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final c = await meetingAt(FirstMeetingStep.goal);
+        // When the step is shown.
+        await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
+        await tester.pumpAndSettle();
+        // Then the compact rail keeps the 44 pt back without overflow.
+        expect(tester.getSize(back), const Size.square(44));
+        expect(tester.getRect(back).bottom, closeTo(rail.bottom, 1));
+        expect(topBack, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
 
-    testWidgets('an open keyboard returns back to the top bar', (tester) async {
-      // Given the goal step with its rail on the outer panel.
-      useDuoViewport(tester, 'outer portrait');
-      final c = await meetingAt(FirstMeetingStep.goal);
-      await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
-      await tester.pumpAndSettle();
-      expect(back, findsOneWidget);
-      // When a keyboard inset appears.
-      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
-      addTearDown(tester.view.resetViewInsets);
-      await tester.pumpAndSettle();
-      // Then the rail hides and the top bar shows back again.
-      expect(find.byType(DuoRail), findsNothing);
-      expect(topBack.hitTestable(), findsOneWidget);
-      // And the rail returns once the keyboard closes.
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      expect(back, findsOneWidget);
-      expect(topBack, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+      testWidgets('$viewport open keyboard returns back to the top bar', (
+        tester,
+      ) async {
+        // Given the goal step with its rail on the panel.
+        useDuoViewport(tester, viewport);
+        final c = await meetingAt(FirstMeetingStep.goal);
+        await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
+        await tester.pumpAndSettle();
+        expect(back, findsOneWidget);
+        // When a keyboard inset appears.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        // Then the rail hides and the top bar shows back again.
+        expect(find.byType(DuoRail), findsNothing);
+        expect(topBack.hitTestable(), findsOneWidget);
+        // And the rail returns once the keyboard closes.
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(back, findsOneWidget);
+        expect(topBack, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
 
-    testWidgets('loading and login paint an empty rail', (tester) async {
-      // Given the outer panel and a Dev meeting whose first read is held.
-      useDuoViewport(tester, 'outer portrait');
-      final storage = _HeldReadStorage();
-      final c = FirstMeetingController(storage: storage);
-      addTearDown(c.dispose);
-      // When the screen starts loading.
-      await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
-      await tester.pump();
-      // Then the loading page already paints the empty side column.
-      expect(
-        find.byKey(const ValueKey('first_meeting_loading')),
-        findsOneWidget,
-      );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expectEmptyDuoRail(tester);
-      // When the read completes on the login step.
-      storage.release.complete();
-      await tester.pumpAndSettle();
-      // Then login keeps the empty column and offers no back anywhere.
-      expect(c.state.step, FirstMeetingStep.login);
-      expectEmptyDuoRail(tester);
-      expect(back, findsNothing);
-      expect(topBack, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+      testWidgets('$viewport loading and login paint an empty rail', (
+        tester,
+      ) async {
+        // Given the panel and a Dev meeting whose first read is held.
+        useDuoViewport(tester, viewport);
+        final storage = _HeldReadStorage();
+        final c = FirstMeetingController(storage: storage);
+        addTearDown(c.dispose);
+        // When the screen starts loading.
+        await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
+        await tester.pump();
+        // Then the loading page already paints the empty side column.
+        expect(
+          find.byKey(const ValueKey('first_meeting_loading')),
+          findsOneWidget,
+        );
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expectEmptyDuoRail(tester, viewport);
+        // When the read completes on the login step.
+        storage.release.complete();
+        await tester.pumpAndSettle();
+        // Then login keeps the empty column and offers no back anywhere.
+        expect(c.state.step, FirstMeetingStep.login);
+        expectEmptyDuoRail(tester, viewport);
+        expect(back, findsNothing);
+        expect(topBack, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
-    for (final (name, size, padding) in normalIPhones) {
-      testWidgets('normal iPhone $name keeps the top-bar back', (tester) async {
-        // Given an ordinary iPhone safe area at the confirm step.
-        usePadding(tester, size, padding);
+    for (final (name, use) in [
+      for (final (name, size, padding) in normalIPhones)
+        (
+          'normal iPhone $name',
+          (WidgetTester t) => usePadding(t, size, padding),
+        ),
+      for (final viewport in duoViewports.keys)
+        if (!duoRailColumns.containsKey(viewport))
+          ('Duo $viewport', (WidgetTester t) => useDuoViewport(t, viewport)),
+    ]) {
+      testWidgets('$name keeps the top-bar back', (tester) async {
+        // Given a safe area without a side column, at the confirm step.
+        use(tester);
         final c = await meetingAt(FirstMeetingStep.confirm);
         await tester.pumpWidget(duoHost(FirstMeetingScreen(controller: c)));
         await tester.pumpAndSettle();

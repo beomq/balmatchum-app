@@ -200,7 +200,8 @@ class _SignInScreenState extends State<SignInScreen> {
             // The 22 pt box is painted in a 40 pt slot, 9 pt from its label.
             horizontalTitleGap: 0,
             minLeadingWidth: 0,
-            minTileHeight: 44,
+            // Android's 48 pt minimum tap target; iOS asks for 44.
+            minTileHeight: kMinInteractiveDimension,
             checkboxScaleFactor: _SignInLayout.checkboxScale,
             // 5 scaled by 22/18 is Pen's 6 pt corner.
             checkboxShape: RoundedRectangleBorder(
@@ -216,7 +217,8 @@ class _SignInScreenState extends State<SignInScreen> {
             locale: const Locale('ko'),
             size: _SignInLayout.buttonHeight,
             spacing: _SignInLayout.buttonGap,
-            // Owner order (9.1 ③): Kakao, Naver, Apple, Google.
+            // Owner order (9.1 ③): Kakao, Apple, Google. Naver stays off until
+            // Naver approves the login review; the first release ships without it.
             items: [
               SocialButton(
                 social: Social.kakao,
@@ -225,14 +227,6 @@ class _SignInScreenState extends State<SignInScreen> {
                 onPressed: _starting
                     ? null
                     : () => _start(SignInProvider.kakao),
-              ),
-              SocialButton(
-                social: Social.naver,
-                logo: 'assets/social/naver.png',
-                appearance: SocialButtonAppearance.light,
-                onPressed: _starting
-                    ? null
-                    : () => _start(SignInProvider.naver),
               ),
               if (showApple)
                 SocialButton(

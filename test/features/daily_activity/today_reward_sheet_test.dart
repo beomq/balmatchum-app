@@ -11,6 +11,7 @@ import 'package:balmatchum_client/balmatchum_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y_guidelines.dart';
 import 'reward_panel_test.dart' show RewardRepository;
 
 const dog = 'assets/first_meeting/dogs/pug.png';
@@ -260,4 +261,25 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'the sheet, its rules and a grant meet the accessibility guidelines',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      usePhoneViewport(tester);
+      await open(tester);
+      await expectMeetsA11yGuidelines(tester);
+      await tester.tap(key('reward_info'));
+      await tester.pump();
+      expect(key('reward_rules'), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+      await tester.ensureVisible(key('reward_free_claim'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('reward_free_claim'));
+      await tester.pumpAndSettle();
+      expect(key('reward_granted_title'), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+      handle.dispose();
+    },
+  );
 }
