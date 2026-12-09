@@ -150,21 +150,23 @@ void main() {
     },
   );
 
-  testWidgets('Duo outer panel paints an empty side rail', (tester) async {
-    // Given the measured iPhone Duo outer panel.
-    useDuoViewport(tester, 'outer portrait');
-    // When the bootstrap screen is shown.
-    await tester.pumpWidget(
-      duoHost(const BootstrapScreen(checkGreeting: null)),
-    );
-    await tester.pumpAndSettle();
-    // Then the side column is painted with no rail button, beside the check.
-    expectEmptyDuoRail(tester);
-    final check = find.byKey(const ValueKey('bootstrap_check_connection'));
-    expect(check.hitTestable(), findsOneWidget);
-    expect(tester.getRect(check).right, lessThanOrEqualTo(382));
-    expect(tester.takeException(), isNull);
-  });
+  for (final MapEntry(key: viewport, value: rail) in duoRailColumns.entries) {
+    testWidgets('Duo $viewport paints an empty side rail', (tester) async {
+      // Given a Duo panel whose side column carries the rail.
+      useDuoViewport(tester, viewport);
+      // When the bootstrap screen is shown.
+      await tester.pumpWidget(
+        duoHost(const BootstrapScreen(checkGreeting: null)),
+      );
+      await tester.pumpAndSettle();
+      // Then the side column is painted with no rail button, beside the check.
+      expectEmptyDuoRail(tester, viewport);
+      final check = find.byKey(const ValueKey('bootstrap_check_connection'));
+      expect(check.hitTestable(), findsOneWidget);
+      expect(tester.getRect(check).right, lessThanOrEqualTo(rail.column.left));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('normal iPhone bootstrap has no side rail', (tester) async {
     // Given an ordinary iPhone safe area.

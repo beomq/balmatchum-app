@@ -170,12 +170,16 @@ void main() {
     }
   }
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+  for (final (viewport, platform) in [
+    for (final viewport in duoRailColumns.keys)
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android])
+        (viewport, platform),
+  ]) {
     testWidgets(
-      'Duo outer rail toggle keeps the Korean name field on $platform',
+      'Duo $viewport rail toggle keeps the Korean name field on $platform',
       (tester) async {
-        // Given the name step on the outer panel, where the rail carries back.
-        useDuoViewport(tester, 'outer portrait');
+        // Given the name step on a panel whose side column carries back.
+        useDuoViewport(tester, viewport);
         final store = PausedStore();
         final c = FirstMeetingController(storage: store);
         addTearDown(c.dispose);
