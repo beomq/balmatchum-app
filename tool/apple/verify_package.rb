@@ -16,35 +16,26 @@ module ApplePackage
   end
 
   def self.verify_app(app, bundle, number)
-    ios = plist(File.join(app, 'Info.plist'))
-    purpose = ios['NSHealthShareUsageDescription']
+    info = plist(File.join(app, 'Info.plist'))
+    purpose = info['NSHealthShareUsageDescription']
     raise 'Missing HealthKit purpose: NSHealthShareUsageDescription' unless purpose.is_a?(String) && !purpose.strip.empty?
-    raise 'HealthKit capability not verified' unless ios['BalmatchumHealthKitCapabilityVerified'] == true
-    watch_path = File.join(app, 'Watch/BalmatchumWatch.app')
-    watch = plist(File.join(watch_path, 'Info.plist'))
-    raise 'Companion mismatch' unless watch['WKCompanionAppBundleIdentifier'] == bundle
-    raise 'Marketing version mismatch' unless ios['CFBundleShortVersionString'] == watch['CFBundleShortVersionString']
-    { app => bundle, watch_path => "#{bundle}.watchkitapp" }.each do |path, expected|
-      info = plist(File.join(path, 'Info.plist'))
-      raise 'Bundle/build mismatch' unless info['CFBundleIdentifier'] == expected && info['CFBundleVersion'] == number
-      command('codesign', '--verify', '--deep', '--strict', path)
-      Dir.mktmpdir('apple-profile-check-') do |temp|
-        profile_path = File.join(temp, 'profile.plist')
-        File.write(profile_path, command('security', 'cms', '-D', '-i', File.join(path, 'embedded.mobileprovision')))
-        entitlements_path = File.join(temp, 'entitlements.plist')
-        File.write(entitlements_path, command('codesign', '-d', '--entitlements', ':-', path))
-        signed_entitlements = plist(entitlements_path)
-        [plist(profile_path).fetch('Entitlements'), signed_entitlements].each do |entitlements|
-          raise 'Signing entitlement mismatch' unless entitlements['application-identifier'] == "Q4E6NKD9VN.#{expected}" && entitlements['com.apple.developer.team-identifier'] == 'Q4E6NKD9VN' && entitlements['get-task-allow'] == false
-          raise 'Missing HealthKit entitlement' if path == app && entitlements['com.apple.developer.healthkit'] != true
-        end
-        if signed_entitlements['com.apple.developer.healthkit'] == true
-          # ITMS-90683 follows signed HealthKit usage, not a profile's allowed capabilities.
-          # A signed HealthKit bundle needs this string even when authorization shares no types.
-          update = info['NSHealthUpdateUsageDescription']
-          raise 'Missing HealthKit purpose: NSHealthUpdateUsageDescription' unless update.is_a?(String) && !update.strip.empty?
-        end
+    raise 'HealthKit capability not verified' unless info['BalmatchumHealthKitCapabilityVerified'] == true
+    raise 'Watch companion excluded from first release' if File.exist?(File.join(app, 'Watch'))
+    raise 'Bundle/build mismatch' unless info['CFBundleIdentifier'] == bundle && info['CFBundleVersion'] == number
+    command('codesign', '--verify', '--deep', '--strict', app)
+    Dir.mktmpdir('apple-profile-check-') do |temp|
+      profile_path = File.join(temp, 'profile.plist')
+      File.write(profile_path, command('security', 'cms', '-D', '-i', File.join(app, 'embedded.mobileprovision')))
+      entitlements_path = File.join(temp, 'entitlements.plist')
+      File.write(entitlements_path, command('codesign', '-d', '--entitlements', ':-', app))
+      signed_entitlements = plist(entitlements_path)
+      [plist(profile_path).fetch('Entitlements'), signed_entitlements].each do |entitlements|
+        raise 'Signing entitlement mismatch' unless entitlements['application-identifier'] == "Q4E6NKD9VN.#{bundle}" && entitlements['com.apple.developer.team-identifier'] == 'Q4E6NKD9VN' && entitlements['get-task-allow'] == false
+        raise 'Missing HealthKit entitlement' unless entitlements['com.apple.developer.healthkit'] == true
       end
+      # ITMS-90683 requires this even when authorization shares no types.
+      update = info['NSHealthUpdateUsageDescription']
+      raise 'Missing HealthKit purpose: NSHealthUpdateUsageDescription' unless update.is_a?(String) && !update.strip.empty?
     end
     command('plutil', '-lint', File.join(app, 'Frameworks/Flutter.framework/PrivacyInfo.xcprivacy'))
   end

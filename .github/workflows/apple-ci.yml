@@ -41,7 +41,6 @@ jobs:
           xcodebuild -version
           test "$(xcodebuild -version | awk 'NR == 1 {print $2}')" = 27.1
           test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.1
-          test "$(xcrun --sdk watchos --show-sdk-version)" = 27.0
           xcodebuild -showsdks
       - name: Test Watch and phone persistence contracts
         if: matrix.environment == 'dev'
@@ -72,7 +71,7 @@ jobs:
           else
             fvm flutter build ios --release --config-only --no-codesign --no-pub
           fi
-      - name: Compile iOS and embedded watch without signing
+      - name: Compile iOS without signing
         run: |
           if ! printf '%s' "$ADMOB_IOS_APP_ID" | grep -Eq '^ca-app-pub-[0-9]{16}~[0-9]{10}$'; then
             echo 'Configure ADMOB_IOS_APP_ID_DEV and ADMOB_IOS_APP_ID_PROD repository variables.'
@@ -84,22 +83,15 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/apple-build" \
             CODE_SIGNING_ALLOWED=NO build
-      - name: Verify embedded watch and shared versions
+      - name: Verify iOS package excludes deferred Watch companion
         run: |
           app="$RUNNER_TEMP/apple-build/Build/Products/$APP_CONFIGURATION-iphoneos/Runner.app"
-          watch="$app/Watch/BalmatchumWatch.app"
           test -f "$app/Runner"
-          test -f "$watch/BalmatchumWatch"
-          test -f "$watch/Assets.car"
+          test ! -e "$app/Watch"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = "$APP_BUNDLE"
-          test "$(plutil -extract CFBundleIdentifier raw "$watch/Info.plist")" = "$APP_BUNDLE.watchkitapp"
-          test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" = "$APP_BUNDLE"
           purpose="$(plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist")"
           test -n "$(printf '%s' "$purpose" | tr -d '[:space:]')"
           update_purpose="$(plutil -extract NSHealthUpdateUsageDescription raw "$app/Info.plist")"
           test -n "$(printf '%s' "$update_purpose" | tr -d '[:space:]')"
           test "$(plutil -extract BalmatchumHealthKitCapabilityVerified raw "$app/Info.plist")" = true
           test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' ios/Runner/Runner.entitlements)" = true
-          for key in CFBundleShortVersionString CFBundleVersion; do
-            test "$(plutil -extract "$key" raw "$app/Info.plist")" = "$(plutil -extract "$key" raw "$watch/Info.plist")"
-          done
