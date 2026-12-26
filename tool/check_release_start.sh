@@ -9,7 +9,19 @@ serial=emulator-$port
 emulator_pid=
 logs_pid=
 
-adb_cmd() { timeout 25 adb -s "$serial" "$@"; }
+# Preserve the failure at the point of the check, before collecting logs.
+# Only a device operation interrupted by emulator exit may be retried.
+readonly lost_device=2
+adb_cmd() {
+  local limit=25
+  if [[ $1 == install ]]; then limit=120; fi
+  if timeout "$limit" adb -s "$serial" "$@"; then return 0; fi
+  if [[ -n $emulator_pid ]] && ! kill -0 "$emulator_pid" 2>/dev/null; then
+    return "$lost_device"
+  fi
+  return 1
+}
+
 stop() {
   if [[ -n $logs_pid ]]; then
     kill "$logs_pid" 2>/dev/null || :
@@ -25,40 +37,75 @@ stop() {
 trap stop EXIT
 trap 'exit 1' INT TERM
 
+same_process() {
+  local current
+  current=$(adb_cmd shell pidof "$app") || return
+  [[ $current == "$pid" ]]
+}
+
 # A live process or Android splash alone is not a Flutter frame.
 screen() {
   local deadline=$((SECONDS + 45))
   while (( SECONDS < deadline )); do
-    [[ $(adb_cmd shell pidof "$app") == "$pid" ]] || return 1
-    adb_cmd shell rm -f /sdcard/startup.xml || return 1
+    same_process || return
+    adb_cmd shell rm -f /sdcard/startup.xml || return
     if adb_cmd shell uiautomator dump /sdcard/startup.xml &&
-       adb_cmd exec-out cat /sdcard/startup.xml > "$dir/ui.xml" &&
-       grep -Fq "package=\"$app\"" "$dir/ui.xml" &&
-       grep -Fq 'content-desc="발맞춤에 로그인"' "$dir/ui.xml"; then
-      [[ $(adb_cmd shell pidof "$app") == "$pid" ]] || return 1
-      return 0
+       adb_cmd exec-out cat /sdcard/startup.xml > "$dir/ui.xml"; then
+      if grep -Fq "package=\"$app\"" "$dir/ui.xml" &&
+         grep -Fq 'content-desc="발맞춤에 로그인"' "$dir/ui.xml"; then
+        same_process || return
+        (( SECONDS < deadline )) && return 0
+      fi
+    elif [[ $? == "$lost_device" ]]; then
+      return "$lost_device"
     fi
   done
+  echo 'Flutter login screen timed out' >&2
+  return 1
+}
+
+# HOME can succeed without actually switching away. Wait for a different
+# resumed component, not an empty dump or a transient null activity.
+background() {
+  local deadline=$((SECONDS + 45))
+  while (( SECONDS < deadline )); do
+    same_process || return
+    adb_cmd shell dumpsys activity activities > "$dir/activities.txt" || return
+    if awk -v app="$app" '
+      /^[[:space:]]*(topResumedActivity|mResumedActivity|ResumedActivity)[=:]/ && /ActivityRecord\{/ && / [[:alnum:]_.]+\// {
+        if (index($0, " " app "/")) visible = 1
+        else other = 1
+      }
+      END { exit !(other && !visible) }
+    ' "$dir/activities.txt"; then
+      (( SECONDS < deadline )) && return 0
+    fi
+  done
+  echo 'HOME did not move the app to the background' >&2
   return 1
 }
 
 check() {
-  adb_cmd shell cmd connectivity airplane-mode enable || return 1
-  adb_cmd shell svc wifi disable || return 1
-  adb_cmd shell svc data disable || return 1
-  adb_cmd shell wm dismiss-keyguard || return 1
-  [[ $(adb_cmd shell cmd connectivity airplane-mode) == enabled ]] || return 1
-  timeout 120 adb -s "$serial" install "$apk" || return 1
-  adb_cmd logcat -c || return 1
+  local mode pid
+  adb_cmd shell cmd connectivity airplane-mode enable || return
+  adb_cmd shell svc wifi disable || return
+  adb_cmd shell svc data disable || return
+  adb_cmd shell wm dismiss-keyguard || return
+  mode=$(adb_cmd shell cmd connectivity airplane-mode) || return
+  [[ $mode == enabled ]] || return 1
+  adb_cmd install "$apk" || return
+  adb_cmd logcat -c || return
   adb -s "$serial" logcat -v brief > "$dir/logcat.txt" &
   logs_pid=$!
-  adb_cmd shell am start -W -n "$app/com.beomq.balmatchum.MainActivity" || return 1
-  pid=$(adb_cmd shell pidof "$app") || return 1
-  [[ -n $pid ]] && screen || return 1
+  adb_cmd shell am start -W -n "$app/com.beomq.balmatchum.MainActivity" || return
+  pid=$(adb_cmd shell pidof "$app") || return
+  [[ -n $pid ]] || return 1
+  screen || return
   echo "Flutter login visible ($pid)"
-  adb_cmd exec-out screencap -p > "$dir/login.png" || return 1
-  adb_cmd shell input keyevent HOME || return 1
-  adb_cmd shell am start -W -n "$app/com.beomq.balmatchum.MainActivity" || return 1
+  adb_cmd exec-out screencap -p > "$dir/login.png" || return
+  adb_cmd shell input keyevent HOME || return
+  background || return
+  adb_cmd shell am start -W -n "$app/com.beomq.balmatchum.MainActivity" || return
   screen
 }
 
@@ -89,9 +136,11 @@ for attempt in 1 2; do
   if check; then
     echo 'PASS: first frame and return to foreground'
     exit 0
+  else
+    result=$?
   fi
   adb_cmd logcat -d -v brief > "$dir/failure.log" 2>/dev/null || :
-  if kill -0 "$emulator_pid" 2>/dev/null ||
+  if (( result != lost_device )) ||
      grep -Eh 'Process: com\.beomq\.balmatchum\.dev|>>> com\.beomq\.balmatchum\.dev <<<|ANR in com\.beomq\.balmatchum\.dev|Process com\.beomq\.balmatchum\.dev .* has died' "$dir"/logcat.txt "$dir"/failure.log 2>/dev/null; then
     echo 'FAIL: app or startup check failed; not retrying' >&2
     exit 1
