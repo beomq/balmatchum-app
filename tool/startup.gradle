@@ -1,0 +1,12 @@
+// Only build the disposable dev variant. AGP can otherwise attach the prod
+// signing and configuration prerequisites to a shared release CMake task.
+beforeProject { project ->
+    if (project.path == ':app') {
+        project.pluginManager.withPlugin('com.android.application') {
+            def components = project.extensions.getByName('androidComponents')
+            components.beforeVariants(components.selector().all()) { variant ->
+                if (variant.name != 'devRelease') variant.enable = false
+            }
+        }
+    }
+}
