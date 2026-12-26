@@ -31,6 +31,12 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/share/swift
           sudo setfacl -m "u:$USER:rw" /dev/kvm
+          # The image has the SDK but not its tools on the path.
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
+          export PATH="$tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          tr ':' '\n' <<< "$tools" >> "$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd -n startup -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
           dart pub global activate fvm 4.0.1
