@@ -40,6 +40,7 @@ new_case() {
   github_env="$case_dir/github-env"
   : > "$curl_log"
   : > "$github_env"
+  printf 'name: app\nversion: 0.1.0+1\n' > "$case_dir/pubspec.yaml"
   base_env=(
     "PATH=$test_root:$PATH"
     "PLAY_ACCESS_TOKEN=fake-token"
@@ -167,7 +168,10 @@ run_sut upload \
   ANDROID_PACKAGE_NAME=com.beomq.balmatchum \
   'FAKE_BUNDLES_SEQUENCE=[{"bundles":[{"versionCode":10}]}]' \
   FAKE_UPLOAD_VERSION_CODE=12 \
-  VERSION_CODE=12 >/dev/null
+  VERSION_CODE=12 > "$case_dir/said"
+# The studio reads this line to know which build it may send for review.
+[[ "$(tail -n 1 "$case_dir/said")" == '::notice title=Sent build::0.1.0+12' ]] ||
+  fail 'the sent build is not named at the end'
 assert_request '
   .method == "PUT"
   and (.url | endswith("/tracks/internal"))
@@ -186,11 +190,25 @@ printf 'fixture-aab\n' \
   > "$case_dir/build/app/outputs/bundle/devRelease/app-dev-release.aab"
 if run_sut upload \
   FAKE_UPLOAD_VERSION_CODE=12 \
-  VERSION_CODE=13 >/dev/null 2>&1; then
+  VERSION_CODE=13 > "$case_dir/said" 2>&1; then
   fail 'accepted a mismatched upload response version'
+fi
+if grep -q 'Sent build' "$case_dir/said"; then
+  fail 'named a build that was not sent'
 fi
 assert_no_request '.method == "PUT"'
 assert_request '.method == "DELETE" and (.url | endswith("/edits/edit-1"))'
 printf 'ok - upload response version is verified before track mutation\n'
+
+new_case
+printf 'name: app\n' > "$case_dir/pubspec.yaml"
+mkdir -p "$case_dir/build/app/outputs/bundle/devRelease"
+printf 'fixture-aab\n' \
+  > "$case_dir/build/app/outputs/bundle/devRelease/app-dev-release.aab"
+if run_sut upload VERSION_CODE=1 >/dev/null 2>&1; then
+  fail 'sent a build whose version nobody can name afterwards'
+fi
+assert_no_request 'true'
+printf 'ok - the version name is known before anything is sent\n'
 
 printf 'All upload_play fixture tests passed.\n'

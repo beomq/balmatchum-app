@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  # Asks whether a run has sent the same commit before.
+  actions: read
 
 concurrency:
   group: apple-delivery-${{ github.ref }}
@@ -31,7 +33,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       # Activation requires a separately verified hosted signed build first.
       # This is a rollout switch, not a per-run approval click.
-      DELIVERY_MODE: ${{ ((github.event_name == 'push' && github.ref_name != 'chore/cicd-validation') || (github.event_name == 'workflow_dispatch' && inputs.target == 'dev' && github.ref == 'refs/heads/develop')) && vars.APPLE_UPLOAD_ENABLED == 'true' && 'upload' || 'verify' }}
+      DELIVERY_MODE: ${{ ((github.event_name == 'push' && github.ref_name != 'chore/cicd-validation') || (github.event_name == 'workflow_dispatch' && ((inputs.target == 'dev' && github.ref == 'refs/heads/develop') || (inputs.target == 'prod' && github.ref == 'refs/heads/main')))) && vars.APPLE_UPLOAD_ENABLED == 'true' && 'upload' || 'verify' }}
       DELIVERY_TARGET: ${{ matrix.target != 'selected' && matrix.target || (github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'prod' || 'dev')) }}
     steps:
       - uses: actions/checkout@v5
@@ -56,6 +58,11 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.2'
+      - name: Refuse to send the same commit twice
+        if: env.DELIVERY_MODE == 'upload' && env.DELIVERY_TARGET == 'prod'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ruby tool/apple/sent_commit.rb
       - name: Install pinned tools
         run: |
           gem install fastlane -v 2.228.0 --no-document
@@ -71,6 +78,7 @@ jobs:
           ruby fastlane/apple/delivery_validation_test.rb
           ruby tool/apple/build_number_test.rb
           ruby tool/apple/delivery_target_test.rb
+          ruby tool/apple/sent_commit_test.rb
           ruby tool/apple/verify_package_test.rb
           ruby tool/apple/app_config_test.rb
           bash tool/test_release_app_config.sh
@@ -91,6 +99,12 @@ jobs:
           FASTLANE_SKIP_UPDATE_CHECK: '1'
           FASTLANE_HIDE_CHANGELOG: '1'
         run: ruby tool/apple/run_delivery.rb
+      # tool/apple/sent_commit.rb looks for this step by its name.
+      - name: Sent to App Store Connect
+        if: always() && env.DELIVERY_MODE == 'upload'
+        run: |
+          test -s "$RUNNER_TEMP/apple-output/sent"
+          echo "::notice title=Sent build::$(cat "$RUNNER_TEMP/apple-output/sent")"
       - name: Remove temporary App Store Connect validation keys
         if: always()
         run: rm -f "$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8
