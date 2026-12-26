@@ -26,9 +26,23 @@ gh workflow run apple-upload.yml --ref develop -f target=dev
 두 번째 명령은 `APPLE_UPLOAD_ENABLED=true`일 때 Dev iOS/watch 서명
 archive·IPA를 만들고 Dev 앱을 TestFlight에 업로드한다. 이 활성화 변수가 false이거나
 없으면 verify 모드로 빌드·패키지 검증만 수행하며 업로드하지 않는다.
-수동 업로드는 `workflow_dispatch`의 target=dev와 정확한 `refs/heads/develop` 조합에만
-허용한다. 수동 target=prod와 `chore/cicd-validation`은 verify이며 다른 ref의 Dev
-수동 실행도 verify 또는 기존 대상/ref 검사에서 거절된다.
+수동 업로드는 target=dev와 `refs/heads/develop`, target=prod와 `refs/heads/main`
+조합에만 허용한다. 다른 ref의 수동 실행은 verify이거나 기존 대상/ref 검사에서 거절되고
+`chore/cicd-validation`은 언제나 verify이다.
+
+## 운영 수동 실행
+
+`main`에 push하면 두 스토어에 자동으로 올라간다. 실패한 쪽만 다시 올릴 때 손으로 실행한다.
+
+```sh
+gh workflow run deploy-prod.yml --ref main -f release_status=draft
+gh workflow run apple-upload.yml --ref main -f target=prod
+```
+
+iOS는 올릴 때마다 빌드 번호를 새로 받으므로 같은 커밋이 두 번 올라갈 수 있다. 그래서 운영
+업로드는 같은 커밋을 이미 보낸 실행이 있으면 시작하지 않고 그 실행의 주소를 알린다. Apple이
+파일을 받은 뒤의 등록 확인만 실패한 경우도 보낸 것으로 본다. 이때와 업로드 응답을 잃었을 때는
+App Store Connect에서 빌드를 먼저 확인한다. Android의 수동 실행에는 이 검사가 없다.
 `main`의 Play/Apple Production push 트리거와 업로드 활성화 조건,
 `chore/cicd-validation`의 Apple 검증 트리거는 유지한다.
 

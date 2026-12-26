@@ -25,10 +25,19 @@ class AppleDeliveryTargetTest < Minitest::Test
       workflow_deliveries(event: 'workflow_dispatch', ref: 'refs/heads/develop', input: 'dev')
   end
 
-  def test_manual_prod_stays_verify
-    %w[refs/heads/develop refs/heads/main].each do |ref|
+  def test_manual_prod_uploads_only_on_main
+    assert_equal [['prod', 'upload']],
+      workflow_deliveries(event: 'workflow_dispatch', ref: 'refs/heads/main', input: 'prod')
+    %w[refs/heads/develop refs/heads/chore/cicd-validation refs/heads/other refs/tags/main].each do |ref|
+      deliveries = workflow_deliveries(event: 'workflow_dispatch', ref: ref, input: 'prod')
+      assert_equal ['verify'], deliveries.map(&:last).uniq
+    end
+  end
+
+  def test_manual_prod_follows_the_activation_gate
+    ['false', ''].each do |enabled|
       assert_equal [['prod', 'verify']],
-        workflow_deliveries(event: 'workflow_dispatch', ref: ref, input: 'prod')
+        workflow_deliveries(event: 'workflow_dispatch', ref: 'refs/heads/main', input: 'prod', enabled: enabled)
     end
   end
 
@@ -62,7 +71,8 @@ class AppleDeliveryTargetTest < Minitest::Test
       end
       upload = enabled == 'true' &&
         ((event == 'push' && ref_name != 'chore/cicd-validation') ||
-         (event == 'workflow_dispatch' && input == 'dev' && ref == 'refs/heads/develop'))
+         (event == 'workflow_dispatch' &&
+          ref == (input == 'dev' ? 'refs/heads/develop' : 'refs/heads/main')))
       expected = targets.map { |target| [target, upload ? 'upload' : 'verify'] }
       actual = workflow_deliveries(event: event, ref: ref, input: input, enabled: enabled)
       assert_equal expected, actual, [event, ref, input, enabled].inspect

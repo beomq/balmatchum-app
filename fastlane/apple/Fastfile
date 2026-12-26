@@ -99,6 +99,8 @@ platform :ios do
         ipa: ipa, skip_submission: true,
         skip_waiting_for_build_processing: true, distribute_external: false,
         notify_external_testers: false, submit_beta_review: false)
+      # Read by the workflow, also when the wait below fails.
+      File.write(File.join(output, 'sent'), number)
       registered = ApplePreflight.verify_upload!(app_id: app_id, number: number, fetcher: fetcher)
       UI.message("APPLE_UPLOAD_REGISTERED app=#{app_id} build=#{number} state=#{registered.fetch('attributes').fetch('processingState')}")
     end
