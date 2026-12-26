@@ -53,5 +53,8 @@ class AppleSentCommitTest < Minitest::Test
     refute steps[ask].key?('continue-on-error')
     # Also when the wait for App Store Connect failed after Apple had taken the build.
     assert_equal "always() && env.DELIVERY_MODE == 'upload'", steps[said].fetch('if')
+    # The studio reads which build was sent from this line, and only when one was.
+    assert_equal ['test -s "$RUNNER_TEMP/apple-output/sent"', 'echo "::notice title=Sent build::$(cat "$RUNNER_TEMP/apple-output/sent")"'],
+      steps[said].fetch('run').lines(chomp: true)
   end
 end

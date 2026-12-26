@@ -102,7 +102,9 @@ jobs:
       # tool/apple/sent_commit.rb looks for this step by its name.
       - name: Sent to App Store Connect
         if: always() && env.DELIVERY_MODE == 'upload'
-        run: test -s "$RUNNER_TEMP/apple-output/sent"
+        run: |
+          test -s "$RUNNER_TEMP/apple-output/sent"
+          echo "::notice title=Sent build::$(cat "$RUNNER_TEMP/apple-output/sent")"
       - name: Remove temporary App Store Connect validation keys
         if: always()
         run: rm -f "$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8

@@ -46,6 +46,25 @@ App Store Connect에서 빌드를 먼저 확인한다. Android의 수동 실행�
 `main`의 Play/Apple Production push 트리거와 업로드 활성화 조건,
 `chore/cicd-validation`의 Apple 검증 트리거는 유지한다.
 
+## 심사에 넣기
+
+`review.yaml`은 이미 올린 운영 빌드를 심사에 넣는다. 빌드와 업로드는 하지 않는다. `main`에서
+한 번에 한 스토어씩 실행한다.
+
+```sh
+gh workflow run review.yaml --ref main -f platform=ios -f version=0.1.0 -f build=1.0.57 \
+  -f notes_ko='달라진 것' -f notes_en='What is new'
+```
+
+`build`는 그 스토어의 번호이며 업로드 실행의 "Sent build" 알림에 적혀 있다. iOS는 `1.0.57`,
+Android는 `57`처럼 모양이 다르다.
+
+승인돼도 스스로 공개되지 않는다. iOS는 직접 공개로 바꾸고 다시 읽은 뒤에 넣는다. Android는
+Play Console에서 관리형 게시를 켜 두어야 한다. 다른 버전의 심사는 취소하지 않고 멈춘다.
+
+첫 출시에는 비어 있는 스토어 항목을 알리고 멈춘다. Play는 앱을 한 번 공개하기 전에는 API로
+출시를 받지 않으므로 첫 출시는 Play Console에서 직접 한다.
+
 ## 버전 코드 정책
 
 빌드 전에 Play의 bundles, APKs, 모든 tracks에 나타나는 최대 versionCode를 조회하고

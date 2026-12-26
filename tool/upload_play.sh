@@ -148,6 +148,9 @@ fi
 : "${VERSION_CODE:?Missing VERSION_CODE}"
 validate_version_code "$VERSION_CODE"
 [[ -s "$bundle" ]] || die "missing bundle: $bundle"
+# Read before anything is sent: a build that is out must not look like a failure.
+version_name=$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+)(\+.*)?$/\1/p' pubspec.yaml)
+[[ -n "$version_name" ]] || die 'pubspec.yaml has no version'
 
 create_edit
 current_max=$(read_max_version_code)
@@ -186,3 +189,4 @@ edit_id=
 trap - EXIT
 printf 'Committed %s versionCode %s to internal (draft).\n' \
   "$FLAVOR" "$VERSION_CODE"
+printf '::notice title=Sent build::%s+%s\n' "$version_name" "$VERSION_CODE"
