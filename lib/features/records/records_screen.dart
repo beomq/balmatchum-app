@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:world_holidays/world_holidays.dart';
 
 import '../daily_activity/product_controller.dart';
+import '../daily_activity/product_repository.dart';
 import '../daily_activity/reward_panel.dart';
 import '../first_meeting/meeting_theme.dart';
 import '../first_meeting/onboarding_widgets.dart'
@@ -994,14 +995,18 @@ class _RecordDayScreenState extends State<RecordDayScreen> {
 
   Future<void> confirmDelete() async {
     final d = widget.date;
+    final isToday = DateUtils.isSameDay(d, ProductRepository.today);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('${d.month}월 ${d.day}일 기록을 모두 삭제할까요?'),
-        content: const Text(
-          '이 날짜의 걸음 기록이 삭제돼요.\n'
-          '아직 받지 않은 포인트는 취소되고, 이미 받은 포인트는 그대로 유지돼요.\n'
-          '삭제 후에는 되돌릴 수 없어요.',
+        content: Text(
+          [
+            '이 날짜의 걸음 기록이 삭제돼요.',
+            if (isToday) '삭제하면 오늘은 더 걸어도 기록과 포인트가 쌓이지 않아요.',
+            '아직 받지 않은 포인트는 취소되고, 이미 받은 포인트는 그대로 유지돼요.',
+            '삭제 후에는 되돌릴 수 없어요.',
+          ].join('\n'),
         ),
         actionsOverflowButtonSpacing: 8,
         actions: [
