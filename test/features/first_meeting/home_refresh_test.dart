@@ -89,15 +89,19 @@ void main() {
     return product;
   }
 
-  Widget home(FirstMeetingController c, ProductController? product) =>
-      MaterialApp(
-        theme: meetingTheme(),
-        home: FirstMeetingScreen(
-          controller: c,
-          dailySteps: steps,
-          product: product,
-        ),
-      );
+  Widget home(
+    FirstMeetingController c,
+    ProductController? product, {
+    DateTime Function() now = DateTime.now,
+  }) => MaterialApp(
+    theme: meetingTheme(),
+    home: FirstMeetingScreen(
+      controller: c,
+      now: now,
+      dailySteps: steps,
+      product: product,
+    ),
+  );
 
   int calls(AccountRepository repository, String call) =>
       repository.calls.where((c) => c == call).length;
@@ -114,6 +118,132 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
   }
+
+  // Shift the binding's fake clock to 23:59 in Seoul. Its timers and our
+  // device-local DateTime advance together, including on a non-Korean phone.
+  final midnight = DateTime.utc(2026, 10, 17, 15);
+  DateTime Function() beforeMidnight(WidgetTester tester) {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final clock = tester.binding.clock;
+    final start = clock.now();
+    final local = midnight.subtract(const Duration(minutes: 1)).toLocal();
+    return () => local.add(clock.now().difference(start));
+  }
+
+  for (final failed in [true, false]) {
+    testWidgets(
+      'Seoul midnight clears yesterday after a ${failed ? "failed" : "good"} read',
+      (tester) async {
+        final now = beforeMidnight(tester);
+        final product = productFor(AccountRepository());
+        await tester.pumpWidget(home(account(), product, now: now));
+        await tester.pumpAndSettle();
+        product.today = product.today!.copyWith(
+          date: '2026-10-17',
+          rewardStatus: 'settled',
+          grantedPoints: 54,
+        );
+        gate = Completer()
+          ..complete(
+            const DailyStepsResult(DailyStepsStatus.available, {
+              'date': '2026-10-17',
+              'count': 5420,
+            }),
+          );
+        await steps.refresh();
+        if (failed) {
+          gate = Completer()
+            ..complete(const DailyStepsResult(DailyStepsStatus.error, null));
+          await steps.refresh();
+        }
+        await tester.pumpAndSettle();
+        final before = reads;
+        gate = Completer();
+        await tester.pump(
+          midnight.difference(now()) - const Duration(milliseconds: 1),
+        );
+        expect(reads, before);
+        expect(find.text('5,420'), findsOneWidget);
+        expect(find.text('목표 달성!'), findsOneWidget);
+        expect(find.text('오늘 포인트 받음'), findsOneWidget);
+        expect(find.textContaining('함께한 지 1일'), findsOneWidget);
+
+        // The old day disappears before the new device query answers.
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(find.text('–'), findsOneWidget);
+        expect(find.text('목표 달성!'), findsNothing);
+        expect(find.textContaining('오늘 목표 달성!'), findsNothing);
+        expect(find.text('오늘 포인트 받음'), findsNothing);
+        expect(find.textContaining('함께한 지 2일'), findsOneWidget);
+        expect(reads, before + 1);
+        gate!.complete(const DailyStepsResult(DailyStepsStatus.error, null));
+        await tester.pumpAndSettle();
+        expect(find.text('–'), findsOneWidget);
+        expect(find.text('목표 달성!'), findsNothing);
+        await tester.pump(const Duration(days: 1));
+        expect(reads, before + 2);
+      },
+    );
+  }
+
+  testWidgets('disposing home cancels its midnight read', (tester) async {
+    await tester.pumpWidget(home(account(), null, now: beforeMidnight(tester)));
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(days: 1));
+    expect(reads, 1);
+  });
+
+  testWidgets('only a visible home reads at 15:00 UTC across resume', (
+    tester,
+  ) async {
+    final now = beforeMidnight(tester);
+    await tester.pumpWidget(home(account(), null, now: now));
+    await tester.pumpAndSettle();
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(midnight.difference(now()));
+    expect(reads, 1);
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    final next = midnight.add(const Duration(days: 1));
+    await tester.pump(next.difference(now()) - const Duration(seconds: 1));
+    expect(reads, 2);
+    await tester.pump(const Duration(seconds: 1));
+    expect(reads, 3);
+  });
+
+  testWidgets('a covered home waits for the next visible midnight', (
+    tester,
+  ) async {
+    final now = beforeMidnight(tester);
+    await tester.pumpWidget(home(account(), null, now: now));
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold())),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(midnight.difference(now()));
+    expect(reads, 1);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    await tester.pump(midnight.add(const Duration(days: 1)).difference(now()));
+    expect(reads, 2);
+  });
 
   testWidgets('an account home syncs on entry and has no sync control', (
     tester,
