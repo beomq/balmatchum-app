@@ -16,6 +16,7 @@ import '../records/product_page.dart'
 import '../records/status_widgets.dart';
 import '../wardrobe/dog_sprite.dart';
 import '../wardrobe/set_effect.dart';
+import '../wardrobe/wardrobe_models.dart';
 import 'breed_pager.dart';
 import 'domain/first_meeting.dart';
 import 'home_goal_card.dart';
@@ -1179,12 +1180,14 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
   /// The outfit the stage draws, from the last confirmed server state; null
   /// while that state is not known.
   String? wardrobeStatus() {
-    final outfits = widget.product?.outfits;
-    if (outfits == null) return null;
-    for (final item in outfits.items) {
-      if (item.outfitId == outfits.equippedOutfit) return '착용 중 · ${item.name}';
-    }
-    return '착용한 옷 없음';
+    final wardrobe = widget.product?.wardrobeStore;
+    if (wardrobe == null) return null;
+    if (wardrobe.equipped.isEmpty) return '착용한 옷 없음';
+    final names = [
+      for (final worn in wardrobe.equipped)
+        if (wardrobe.item(worn.itemId) case final item?) item.name,
+    ];
+    return names.isEmpty ? null : '착용 중 · ${names.join(' · ')}';
   }
 
   Widget dogCard(

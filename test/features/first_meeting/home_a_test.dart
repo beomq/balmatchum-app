@@ -39,6 +39,7 @@ import '../billing/billing_http_harness.dart'
 import '../daily_activity/product_controller_test.dart'
     show AccountRepository, outfitStore, record, themeStore, wardrobeStore;
 import '../quiz/authenticated_quiz_test.dart' show Quizzes, question;
+import '../wardrobe/wardrobe_screen_test.dart' show snap;
 import 'domain/authenticated_profile_test.dart' show Profiles, view;
 import 'domain/first_meeting_test.dart' show MemoryStorage;
 
@@ -1046,11 +1047,47 @@ void main() {
     );
   });
 
+  testWidgets('the wardrobe tile follows the clothes drawn on the dog', (
+    tester,
+  ) async {
+    WardrobeEquipView wear(String slot, String id) =>
+        WardrobeEquipView(slot: slot, itemId: id, colourId: 'tomato');
+    final server = HomeServer()
+      ..wardrobeState = snap(equipped: [wear('torso', 'padding')]);
+    final product = productFor(server);
+    await pumpHome(tester, product: product);
+    String status() => text(tester, 'home_tile_wardrobe_status');
+    expect(status(), contains('패딩'));
+    expect(find.text('착용한 옷 없음'), findsNothing);
+
+    server.wardrobeState = snap(
+      equipped: [wear('head', 'beanie'), wear('feet', 'booties')],
+    );
+    await product.loadWardrobe();
+    await tester.pump();
+    expect(status(), contains('방울 비니'));
+    expect(status(), contains('부티'));
+    expect(status(), isNot(contains('패딩')));
+
+    server.wardrobeState = snap();
+    await product.loadWardrobe();
+    await tester.pump();
+    expect(status(), '착용한 옷 없음');
+  });
+
   testWidgets("tiles carry their destination's state and open it", (
     tester,
   ) async {
     final server = HomeServer()
-      ..wardrobeOutfits = outfitStore(owned: true, equipped: 'vest-low-v');
+      ..wardrobeOutfits = outfitStore(owned: true, equipped: 'vest-low-v')
+      ..wardrobeState = wardrobeStore().copyWith(
+        items: [
+          wardrobeStore().items.single.copyWith(itemId: 'vest', name: 'Vest'),
+        ],
+        equipped: [
+          WardrobeEquipView(slot: 'torso', itemId: 'vest', colourId: 'classic'),
+        ],
+      );
     final quizzes = Quizzes()
       ..current = QuizToday(
         date: todayKey,
