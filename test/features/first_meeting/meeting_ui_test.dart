@@ -340,14 +340,14 @@ void main() {
     const base = AssetImage('assets/first_meeting/dogs/shih-tzu.png');
     final layer = find.byKey(const ValueKey('home_dog_outfit'));
     expect(product.wornLook('shih-tzu')!.layers, [
-      'assets/wardrobe/items/vest/classic/shih-tzu.png',
+      'assets/wardrobe/items/vest/classic/shih-tzu.webp',
     ]);
     // The layered picture is painted once its images decode.
     await tester.runAsync(() async {
       final context = tester.element(find.image(base));
       for (final asset in [
         'assets/first_meeting/dogs/shih-tzu.png',
-        'assets/wardrobe/items/vest/classic/shih-tzu.png',
+        'assets/wardrobe/items/vest/classic/shih-tzu.webp',
       ]) {
         await precacheImage(AssetImage(asset), context);
       }
