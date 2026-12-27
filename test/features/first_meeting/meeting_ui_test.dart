@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:balmatchum_app/features/daily_activity/daily_steps_controller.dart';
 import 'package:balmatchum_app/features/daily_activity/product_controller.dart';
 import 'package:balmatchum_app/features/first_meeting/domain/first_meeting.dart';
@@ -10,6 +13,8 @@ import 'package:balmatchum_app/features/watch_sync/watch_bridge.dart';
 import '../daily_activity/product_controller_test.dart'
     show AccountRepository, wardrobeStore;
 import '../../support/pump_until.dart';
+import 'domain/authenticated_profile_test.dart' show Profiles, view;
+import 'domain/first_meeting_test.dart' show MemoryStorage;
 
 import 'package:balmatchum_client/balmatchum_client.dart'
     show WardrobeEquipView;
@@ -159,6 +164,53 @@ void main() {
       c.dispose();
     });
   }
+  testWidgets('an offline profile retries without a device storage warning', (
+    tester,
+  ) async {
+    final server = Profiles()..reading = Completer();
+    final controller = FirstMeetingController(
+      storage: MemoryStore(),
+      profileRepository: server,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: meetingTheme(),
+        home: FirstMeetingScreen(controller: controller),
+      ),
+    );
+    server.reading!.completeError(const SocketException('offline'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('기기에 저장하지 못했습니다'), findsNothing);
+    expect(find.textContaining('인터넷 연결'), findsOneWidget);
+    server
+      ..reading = null
+      ..current = view();
+    await tester.tap(find.text('프로필 다시 읽기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home_goal_ring')), findsOneWidget);
+    expect(find.textContaining('인터넷 연결'), findsNothing);
+  });
+
+  testWidgets('a failed local write still shows the storage warning', (
+    tester,
+  ) async {
+    final storage = MemoryStorage()..fail = true;
+    final controller = FirstMeetingController(storage: storage);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: meetingTheme(),
+        home: FirstMeetingScreen(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('카카오').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('기기에 저장하지 못했습니다'), findsOneWidget);
+    expect(find.textContaining('인터넷 연결'), findsNothing);
+  });
+
   testWidgets('initial read failure has explicit successful retry', (
     tester,
   ) async {
