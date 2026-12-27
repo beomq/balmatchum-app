@@ -358,6 +358,10 @@ class AccountRepository extends ProductRepository {
 }
 
 class _SlowWallet extends AccountRepository {
+  final snapshot = Completer<HomeSnapshot>();
+  @override
+  Future<HomeSnapshot> home() => snapshot.future;
+
   var next = Completer<WalletView>();
   @override
   Future<WalletView> wallet() => next.future;
@@ -517,6 +521,72 @@ Future<void> _uploadRig(
 }, _RealHttp());
 
 void main() {
+  group('wallet request order', () {
+    late _SlowWallet server;
+    late ProductController product;
+    late HomeSnapshot snapshot;
+    setUp(() async {
+      final source = AccountRepository();
+      addTearDown(source.client.close);
+      snapshot = await source.home();
+      server = _SlowWallet();
+      product = accountController(server);
+    });
+
+    for (final quizFirst in [false, true]) {
+      final first = quizFirst ? 'quiz' : 'home';
+      for (final fail in [false, true]) {
+        final outcome = fail ? 'failed' : 'successful';
+        test('older home, $outcome quiz, $first answers first', () async {
+          final home = product.refresh();
+          final quiz = product.refreshQuizBalance();
+          Future<void> finishHome() {
+            server.snapshot.complete(snapshot);
+            return home;
+          }
+
+          Future<void> finishQuiz() {
+            if (fail) {
+              server.next.completeError(const SocketException('offline'));
+            } else {
+              server.next.complete(snapshot.wallet.copyWith(balance: 44));
+            }
+            return quiz;
+          }
+
+          if (quizFirst) {
+            await finishQuiz();
+            await finishHome();
+          } else {
+            await finishHome();
+            await finishQuiz();
+          }
+          expect(product.wallet!.balance, fail ? 42 : 44);
+          expect(product.today, same(snapshot.day));
+          expect(product.wardrobeStore, same(snapshot.wardrobe));
+        });
+      }
+
+      test('later home wins when $first answers first', () async {
+        final quiz = product.refreshQuizBalance();
+        final home = product.refresh();
+        if (quizFirst) {
+          server.next.complete(snapshot.wallet.copyWith(balance: 44));
+          await quiz;
+        }
+        server.snapshot.complete(
+          snapshot.copyWith(wallet: snapshot.wallet.copyWith(balance: 46)),
+        );
+        await home;
+        if (!quizFirst) {
+          server.next.complete(snapshot.wallet.copyWith(balance: 44));
+          await quiz;
+        }
+        expect(product.wallet!.balance, 46);
+      });
+    }
+  });
+
   test(
     'a late quiz balance cannot undo a purchase or cross accounts',
     () async {
