@@ -149,6 +149,11 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
     }
   }
 
+  Future<void> retryLoad(FirstMeetingController c) async {
+    await c.initialize();
+    if (mounted) name.text = c.state.name;
+  }
+
   void changed() {
     if (!mounted) return;
     // A shared controller can notify while another route builds, such as the
@@ -455,7 +460,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
               }),
               if (!c.isRestored)
                 OutlinedButton(
-                  onPressed: c.isBusy ? null : c.initialize,
+                  onPressed: c.isBusy ? null : () => retryLoad(c),
                   child: const Text('프로필 다시 읽기'),
                 ),
             ],
@@ -476,12 +481,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
                 OutlinedButton(onPressed: reset, child: const Text('체험 초기화')),
               if (c.error == FirstMeetingError.storage && !c.isRestored)
                 OutlinedButton(
-                  onPressed: c.isBusy
-                      ? null
-                      : () async {
-                          await c.initialize();
-                          name.text = c.state.name;
-                        },
+                  onPressed: c.isBusy ? null : () => retryLoad(c),
                   child: const Text('체험 기록 다시 읽기'),
                 ),
             ],
