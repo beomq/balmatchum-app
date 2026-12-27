@@ -1222,7 +1222,7 @@ String _goalLine(int? goal) {
 /// The companion's line. Numbers stay in the goal card and never repeat
 /// here (guide 5.1); "almost there" is kept for the last stretch only.
 String _bubble(HomeGoal goal, HomeReward point) {
-  if (goal.state != StepsState.counted) {
+  if (goal.count == null) {
     return goal.retryable ? '오늘 걸음을\n아직 못 가져왔어' : '오늘도 네 옆에서 걸을게';
   }
   if (point == HomeReward.claimed) {

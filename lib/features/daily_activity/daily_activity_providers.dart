@@ -9,6 +9,17 @@ import 'daily_steps_controller.dart';
 import 'step_counting_start.dart';
 
 final dailyStepsControllerProvider = Provider<DailyStepsController>((ref) {
+  // Don't show a previous account's last count on the next account's home.
+  ref.watch(authenticatedAccountProvider);
+  return _deviceSteps(ref);
+});
+
+// The local home survives connecting its development user.
+final devDailyStepsControllerProvider = Provider<DailyStepsController>(
+  _deviceSteps,
+);
+
+DailyStepsController _deviceSteps(Ref ref) {
   final start = StepCountingStart.device();
   final bridge = WatchBridge();
   final controller = DailyStepsController(
@@ -16,12 +27,12 @@ final dailyStepsControllerProvider = Provider<DailyStepsController>((ref) {
   );
   ref.onDispose(controller.dispose);
   return controller;
-});
+}
 
 final productControllerProvider = Provider<ProductController>((ref) {
   final controller = ProductController(
     ProductRepository(ref.watch(clientProvider)),
-    ref.watch(dailyStepsControllerProvider),
+    ref.watch(devDailyStepsControllerProvider),
     ref.watch(watchSyncServiceProvider),
   );
   ref.onDispose(controller.dispose);

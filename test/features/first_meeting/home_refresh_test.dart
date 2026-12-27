@@ -163,6 +163,49 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  for (final status in [
+    DailyStepsStatus.permissionDenied,
+    DailyStepsStatus.unavailable,
+    DailyStepsStatus.error,
+  ]) {
+    testWidgets('home keeps today’s reached goal after $status on return', (
+      tester,
+    ) async {
+      final today = ProductRepository.dateKey(ProductRepository.today);
+      DailyStepsResult observed(int count) => DailyStepsResult(
+        DailyStepsStatus.available,
+        {'date': today, 'count': count},
+      );
+      gate = Completer()..complete(observed(5420));
+      await tester.pumpWidget(home(account(), null));
+      await tester.pumpAndSettle();
+      expect(find.text('5,420'), findsOneWidget);
+      expect(find.text('목표 달성!'), findsOneWidget);
+
+      gate = Completer();
+      returnToApp(tester);
+      await tester.pump();
+      expect(reads, 2);
+      gate!.complete(DailyStepsResult(status, null));
+      await tester.pumpAndSettle();
+      if (status == DailyStepsStatus.permissionDenied) {
+        expect(find.textContaining('권한을 허용해 주세요'), findsOneWidget);
+      }
+      expect(find.text('5,420'), findsOneWidget);
+      expect(find.text('목표 달성!'), findsOneWidget);
+      expect(find.textContaining('오늘 목표 달성!'), findsOneWidget);
+
+      gate = Completer()..complete(observed(5710));
+      final retry = find.byKey(const ValueKey('daily_steps_retry'));
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(find.text('5,710'), findsOneWidget);
+      expect(retry, findsNothing);
+      expect(find.textContaining('권한을 허용해 주세요'), findsNothing);
+    });
+  }
+
   testWidgets('a failed sync offers one retry that recovers', (tester) async {
     final repository = AccountRepository()..failRead = true;
     final product = productFor(repository);

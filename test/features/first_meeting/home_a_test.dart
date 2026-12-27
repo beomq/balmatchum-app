@@ -525,6 +525,31 @@ void main() {
       },
     );
 
+    test('a failed read cannot carry a count across Seoul midnight', () async {
+      final yesterday = dayKey(1);
+      await goalOf(available(9000, yesterday));
+      expect(HomeGoal.of(steps, 8000, yesterday).achieved, isTrue);
+      gate = Completer();
+      final reading = steps.refresh();
+      expect(HomeGoal.of(steps, 8000, todayKey).count, isNull);
+      gate!.complete(const DailyStepsResult(DailyStepsStatus.error, null));
+      gate = null;
+      await reading;
+      final after = HomeGoal.of(steps, 8000, todayKey);
+      expect(after.count, isNull);
+      expect(after.achieved, isFalse);
+      expect(after.retryable, isTrue);
+    });
+
+    test('a measured zero replaces progress; an empty day clears it', () async {
+      await goalOf(available(9000));
+      await goalOf(available(0));
+      const error = DailyStepsResult(DailyStepsStatus.error, null);
+      expect((await goalOf(error)).count, 0);
+      await goalOf(const DailyStepsResult(DailyStepsStatus.empty, null));
+      expect((await goalOf(error)).count, isNull);
+    });
+
     test('reading, empty and unsupported days are not failures', () async {
       for (final (status, retryable) in [
         (DailyStepsStatus.empty, false),
@@ -658,7 +683,7 @@ void main() {
     expect(point(tester).onPressed, isNull);
   });
 
-  testWidgets("reading, failing and yesterday's count never show a number", (
+  testWidgets("retry keeps today's progress until a new reading", (
     tester,
   ) async {
     final server = HomeServer();
@@ -667,14 +692,17 @@ void main() {
     gate = Completer();
     unawaited(steps.refresh());
     await tester.pump();
-    expect(text(tester, 'daily_steps_count'), '–');
+    expect(text(tester, 'daily_steps_count'), '6,840');
+    expect(find.text('걸음 확인 중'), findsOneWidget);
     expect(retry, findsNothing);
     gate!.complete(const DailyStepsResult(DailyStepsStatus.error, null));
     gate = null;
     await tester.pumpAndSettle();
-    // The earlier 6,840 is gone, not kept as today's count.
-    expect(text(tester, 'daily_steps_count'), '–');
-    expect(ring(tester).progress, isNull);
+    expect(text(tester, 'daily_steps_count'), '6,840');
+    expect(ring(tester).progress, closeTo(.855, 1e-9));
+    expect(text(tester, 'home_goal_title'), '1,160걸음 남음');
+    expect(steps.result?.status, DailyStepsStatus.error);
+    expect(steps.count, isNull);
     expect(retry, findsOneWidget);
     // The retry runs the home refresh: one device read, one server snapshot.
     final homeReads = server.calls.where((c) => c == 'home').length;
@@ -686,6 +714,8 @@ void main() {
     expect(reads, deviceReads + 1);
     expect(server.calls.where((c) => c == 'home'), hasLength(homeReads + 1));
     expect(retry, findsNothing);
+    expect(text(tester, 'daily_steps_count'), '–');
+    expect(ring(tester).progress, isNull);
     next = available(6840, dayKey(1));
     await steps.refresh();
     await tester.pump();

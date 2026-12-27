@@ -497,6 +497,7 @@ void main() {
       );
       final a = container.read(authenticatedProductControllerProvider)!;
       expect(a.account, 'A');
+      final local = container.read(devDailyStepsControllerProvider);
       container.updateOverrides([
         authenticatedAccountProvider.overrideWithValue('B'),
         clientProvider.overrideWithValue(client),
@@ -505,6 +506,8 @@ void main() {
       final b = container.read(authenticatedProductControllerProvider)!;
       expect(b.account, 'B');
       expect(b, isNot(same(a)));
+      expect(b.steps, isNot(same(a.steps)));
+      expect(container.read(devDailyStepsControllerProvider), same(local));
       expect(() => a.addListener(() {}), throwsFlutterError);
       container.updateOverrides([
         authenticatedAccountProvider.overrideWithValue(null),

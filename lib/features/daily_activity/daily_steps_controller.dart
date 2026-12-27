@@ -15,10 +15,14 @@ class DailyStepsController extends ChangeNotifier {
   int? get count => result?.dailySteps?['count'] as int?;
   String? get date => result?.dailySteps?['date'] as String?;
 
+  // Display only. Uploads and permission notices need the actual read result.
+  ({String date, int count})? _lastRead;
+  int? countFor(String today) =>
+      _lastRead?.date == today ? _lastRead?.count : null;
+
   Future<void> refresh() async {
     if (isLoading || _disposed) return;
     isLoading = true;
-    // Do not show yesterday's total or a previous successful read on failure.
     result = null;
     notifyListeners();
     DailyStepsResult next;
@@ -34,6 +38,14 @@ class DailyStepsController extends ChangeNotifier {
     }
     if (_disposed) return;
     result = next;
+    if (next.status == DailyStepsStatus.available) {
+      _lastRead = switch ((date, count)) {
+        (final String day, final int value) => (date: day, count: value),
+        _ => null,
+      };
+    } else if (next.status == DailyStepsStatus.empty) {
+      _lastRead = null;
+    }
     isLoading = false;
     notifyListeners();
   }
