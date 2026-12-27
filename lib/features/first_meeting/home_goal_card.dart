@@ -39,7 +39,7 @@ class HomeGoal {
   factory HomeGoal.of(DailyStepsController? steps, int goal, String today) {
     final result = steps?.result;
     if (steps == null || steps.isLoading || result == null) {
-      return HomeGoal._(StepsState.checking, goal, null);
+      return HomeGoal._(StepsState.checking, goal, steps?.countFor(today));
     }
     final state = switch (result.status) {
       DailyStepsStatus.available =>
@@ -55,11 +55,7 @@ class HomeGoal {
       DailyStepsStatus.unavailable ||
       DailyStepsStatus.error => StepsState.failed,
     };
-    return HomeGoal._(
-      state,
-      goal,
-      state == StepsState.counted ? steps.count : null,
-    );
+    return HomeGoal._(state, goal, steps.countFor(today));
   }
 
   final StepsState state;
@@ -179,7 +175,11 @@ class HomeGoalCard extends StatelessWidget {
         ),
       ),
     );
-    final (title, body) = _describe(goal);
+    final (status, hint) = _describe(goal, goal.state);
+    final showStatus = count != null && goal.state != StepsState.counted;
+    final (title, body) = showStatus
+        ? _describe(goal, StepsState.counted)
+        : (status, hint);
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -254,6 +254,10 @@ class HomeGoalCard extends StatelessWidget {
                     ],
                   ),
           ),
+          if (showStatus) ...[
+            const SizedBox(height: Space.s2),
+            Text(hint ?? status),
+          ],
           ...notices,
           const SizedBox(height: Space.s4),
           if (goal.retryable) ...[
@@ -273,11 +277,11 @@ class HomeGoalCard extends StatelessWidget {
 
 /// The title and the optional line beside the ring. Numbers stay here and
 /// never in the speech bubble (guide 5.1).
-(String, String?) _describe(HomeGoal goal) {
+(String, String?) _describe(HomeGoal goal, StepsState state) {
   final health = defaultTargetPlatform == TargetPlatform.iOS
       ? '건강 앱'
       : 'Health Connect';
-  return switch (goal.state) {
+  return switch (state) {
     StepsState.counted when goal.achieved => (
       '목표 달성!',
       goal.excess > 0 ? '목표보다 ${formatCount(goal.excess)}걸음 더 걸었어요' : null,

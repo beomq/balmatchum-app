@@ -37,7 +37,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/',
           builder: (context, state) => FirstMeetingScreen(
             controller: controller,
-            dailySteps: ref.read(dailyStepsControllerProvider),
+            dailySteps: ref.read(devDailyStepsControllerProvider),
             product: serverUrl.isEmpty
                 ? null
                 : ref.read(productControllerProvider),

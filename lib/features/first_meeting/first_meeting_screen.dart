@@ -28,6 +28,7 @@ class FirstMeetingScreen extends StatefulWidget {
   const FirstMeetingScreen({
     required this.controller,
     this.dailySteps,
+    this.now = DateTime.now,
     this.onOpenPhoto,
     this.onOpenRecords,
     this.onOpenQuiz,
@@ -39,6 +40,7 @@ class FirstMeetingScreen extends StatefulWidget {
   });
   final FirstMeetingController controller;
   final DailyStepsController? dailySteps;
+  final DateTime Function() now;
   final VoidCallback? onOpenPhoto;
   final VoidCallback? onOpenRecords;
   final VoidCallback? onOpenQuiz;
@@ -73,6 +75,27 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
   /// every visit opens at the previous candidate.
   int? catalogIndex;
 
+  DateTime _seoul(DateTime time) => time.toUtc().add(const Duration(hours: 9));
+
+  Timer? _midnight;
+
+  void _scheduleMidnight(bool visible) {
+    if (!visible ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      _midnight?.cancel();
+      return;
+    }
+    if (_midnight?.isActive ?? false) return;
+    final now = _seoul(widget.now());
+    final next = DateTime.utc(now.year, now.month, now.day + 1);
+    // Round up: a millisecond timer must not fire just before midnight.
+    final ms = (next.difference(now).inMicroseconds / 1000).ceil();
+    _midnight = Timer(Duration(milliseconds: ms), () {
+      setState(() {});
+      unawaited(refreshHome());
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +104,8 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
     widget.quiz?.addListener(changed);
     // Coming back to the app refreshes the home like a pull (guide 3.1).
     lifecycle = AppLifecycleListener(
+      onInactive: () => _midnight?.cancel(),
+      onResume: () => setState(() {}),
       onShow: () {
         if (controller?.state.step == FirstMeetingStep.home) {
           unawaited(refreshHome());
@@ -178,6 +203,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
 
   @override
   void dispose() {
+    _midnight?.cancel();
     lifecycle.dispose();
     widget.dailySteps?.removeListener(changed);
     widget.product?.removeListener(changed);
@@ -365,6 +391,11 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
     // While the rail carries back, the header keeps its empty slot.
     final onBack = railMode != null || !c.canGoBack || c.isBusy ? null : c.back;
     final shown = c.error != FirstMeetingError.corruption && c.isRestored;
+    _scheduleMidnight(
+      shown &&
+          s.step == FirstMeetingStep.home &&
+          ModalRoute.isCurrentOf(context) != false,
+    );
     // The user-facing three steps; the confirm step between keeps its page.
     final onboardingStep = shown
         ? switch (s.step) {
@@ -737,9 +768,10 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
           ),
         ];
       case FirstMeetingStep.home:
-        final days = s.daysTogether(DateTime.now())!;
+        final now = widget.now();
+        final days = s.daysTogether(now)!;
         final product = widget.product;
-        final todayKey = ProductRepository.dateKey(ProductRepository.today);
+        final todayKey = ProductRepository.dateKey(_seoul(now));
         final goal = HomeGoal.of(widget.dailySteps, s.goal, todayKey);
         final point = homeReward(product, todayKey);
         final streak = product?.streak;
@@ -1222,7 +1254,7 @@ String _goalLine(int? goal) {
 /// The companion's line. Numbers stay in the goal card and never repeat
 /// here (guide 5.1); "almost there" is kept for the last stretch only.
 String _bubble(HomeGoal goal, HomeReward point) {
-  if (goal.state != StepsState.counted) {
+  if (goal.count == null) {
     return goal.retryable ? '오늘 걸음을\n아직 못 가져왔어' : '오늘도 네 옆에서 걸을게';
   }
   if (point == HomeReward.claimed) {
