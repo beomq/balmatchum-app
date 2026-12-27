@@ -275,25 +275,26 @@ DogLook lookFor(String breed, Iterable<Worn> worn) {
   final cuts = <String>[];
   final layers = <String>[];
   final overs = <String>[];
-  String dir(Worn w) => 'assets/wardrobe/items/${w.itemId}';
+  String picture(Worn w, String part) =>
+      'assets/wardrobe/items/${w.itemId}/$part/$breed.webp';
   for (final slot in slotOrder) {
     final w = bySlot[slot];
     if (w == null) continue;
     final art = itemArt[w.itemId]!;
-    if (w.itemId != 'vest') cuts.add('${dir(w)}/cut/$breed.png');
-    if (art.over) overs.add('${dir(w)}/over/$breed.png');
+    if (w.itemId != 'vest') cuts.add(picture(w, 'cut'));
+    if (art.over) overs.add(picture(w, 'over'));
   }
   final head = bySlot['head'];
   if (bySlot['feet'] case final w?) {
-    layers.add('${dir(w)}/${w.colourId}/$breed.png');
+    layers.add(picture(w, w.colourId));
   }
   if (head != null && itemArt[head.itemId]!.fur) {
-    layers.add('${dir(head)}/fur/$breed.png');
+    layers.add(picture(head, 'fur'));
   }
   if (bySlot['torso'] case final w?) {
-    layers.add('${dir(w)}/${w.colourId}/$breed.png');
+    layers.add(picture(w, w.colourId));
   }
-  if (head != null) layers.add('${dir(head)}/${head.colourId}/$breed.png');
+  if (head != null) layers.add(picture(head, head.colourId));
   return DogLook(
     base: dogAsset(breed),
     cuts: cuts,

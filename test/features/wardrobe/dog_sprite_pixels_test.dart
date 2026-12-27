@@ -192,8 +192,8 @@ void main() {
       Worn('booties', 'pine'),
       Worn('padding', 'tomato'),
     ]);
-    final padding = 'assets/wardrobe/items/padding/tomato/maltese.png';
-    final booties = 'assets/wardrobe/items/booties/pine/maltese.png';
+    final padding = 'assets/wardrobe/items/padding/tomato/maltese.webp';
+    final booties = 'assets/wardrobe/items/booties/pine/maltese.webp';
     final overs = [
       for (final l in look.layers)
         if (l.contains('/over/')) l,

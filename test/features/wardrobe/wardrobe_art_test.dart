@@ -50,7 +50,9 @@ void main() {
     };
     final folders = {
       for (final file in Directory('assets/wardrobe').listSync(recursive: true))
-        if (file is File && file.path.endsWith('.png')) '${file.parent.path}/',
+        if (file is File &&
+            (file.path.endsWith('.png') || file.path.endsWith('.webp')))
+          '${file.parent.path}/',
     };
     expect(folders.difference(declared), isEmpty);
   });
@@ -65,18 +67,18 @@ void main() {
     const dir = 'assets/wardrobe/items';
     expect(look.base, 'assets/first_meeting/dogs/maltese.png');
     expect(look.cuts, [
-      '$dir/booties/cut/maltese.png',
-      '$dir/beanie/cut/maltese.png',
-      '$dir/padding/cut/maltese.png',
+      '$dir/booties/cut/maltese.webp',
+      '$dir/beanie/cut/maltese.webp',
+      '$dir/padding/cut/maltese.webp',
     ]);
     expect(look.layers, [
-      '$dir/booties/navy/maltese.png',
-      '$dir/beanie/fur/maltese.png',
-      '$dir/padding/tomato/maltese.png',
-      '$dir/beanie/pine/maltese.png',
-      '$dir/booties/over/maltese.png',
-      '$dir/beanie/over/maltese.png',
-      '$dir/padding/over/maltese.png',
+      '$dir/booties/navy/maltese.webp',
+      '$dir/beanie/fur/maltese.webp',
+      '$dir/padding/tomato/maltese.webp',
+      '$dir/beanie/pine/maltese.webp',
+      '$dir/booties/over/maltese.webp',
+      '$dir/beanie/over/maltese.webp',
+      '$dir/padding/over/maltese.webp',
     ]);
   });
 
@@ -90,15 +92,15 @@ void main() {
     const dir = 'assets/wardrobe/items';
     expect(look.base, 'assets/first_meeting/dogs/beagle.png');
     expect(look.cuts, [
-      '$dir/rib-beanie/cut/beagle.png',
-      '$dir/padding/cut/beagle.png',
+      '$dir/rib-beanie/cut/beagle.webp',
+      '$dir/padding/cut/beagle.webp',
     ]);
     expect(look.layers, [
-      '$dir/rib-beanie/fur/beagle.png',
-      '$dir/padding/navy/beagle.png',
-      '$dir/rib-beanie/cream/beagle.png',
-      '$dir/rib-beanie/over/beagle.png',
-      '$dir/padding/over/beagle.png',
+      '$dir/rib-beanie/fur/beagle.webp',
+      '$dir/padding/navy/beagle.webp',
+      '$dir/rib-beanie/cream/beagle.webp',
+      '$dir/rib-beanie/over/beagle.webp',
+      '$dir/padding/over/beagle.webp',
     ]);
     // The vest art still exists only for dachshund and shih-tzu.
     expect(hasArt('beagle', 'vest', 'classic'), isFalse);

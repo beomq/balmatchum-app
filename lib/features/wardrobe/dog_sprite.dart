@@ -17,8 +17,8 @@ abstract final class DogSpriteSize {
 ///
 /// Every layer shares its sprite's exact canvas, so the stack is painted into
 /// the box the base sprite was laid out in, with the same contain fit and
-/// centre alignment and no smoothing. Without a look (or until its pictures
-/// are decoded) this is the plain sprite image, as before.
+/// centre alignment and no smoothing. Until the next outfit is decoded,
+/// keep the last complete one for this dog, or the plain sprite on first load.
 class DogSprite extends StatelessWidget {
   const DogSprite({
     required this.asset,
@@ -39,7 +39,12 @@ class DogSprite extends StatelessWidget {
     if (worn == null || (worn.plain && worn.base == asset)) {
       return _image(asset, spriteKey);
     }
-    return _LayeredSprite(look: worn, spriteKey: spriteKey, layerKey: layerKey);
+    return _LayeredSprite(
+      key: ValueKey(worn.base),
+      look: worn,
+      spriteKey: spriteKey,
+      layerKey: layerKey,
+    );
   }
 }
 
@@ -51,7 +56,12 @@ Image _image(String asset, Key? key) => Image.asset(
 );
 
 class _LayeredSprite extends StatefulWidget {
-  const _LayeredSprite({required this.look, this.spriteKey, this.layerKey});
+  const _LayeredSprite({
+    required this.look,
+    this.spriteKey,
+    this.layerKey,
+    super.key,
+  });
 
   final DogLook look;
   final Key? spriteKey;
@@ -107,32 +117,26 @@ class _LayeredSpriteState extends State<_LayeredSprite> {
     final generation = ++_generation;
     final look = widget.look;
     final assets = [look.base, ...look.cuts, ...look.layers];
-    final images = List<ui.Image?>.filled(assets.length, null);
-    void release() {
-      for (final image in images) {
-        image?.dispose();
-      }
-    }
-
+    final List<ui.Image> owned;
     try {
-      await Future.wait([
-        for (var i = 0; i < assets.length; i++)
-          _decode(assets[i]).then((image) => images[i] = image),
-      ]);
+      owned = await Future.wait(
+        assets.map(_decode),
+        eagerError: true,
+        // Release both the pictures already decoded and any that arrive later.
+        cleanUp: (image) => image.dispose(),
+      );
     } on Object {
-      // A missing picture leaves the plain sprite; nothing is borrowed.
-      release();
       if (mounted && generation == _generation) _replace(null);
       return;
     }
     if (!mounted || generation != _generation) {
-      release();
+      for (final image in owned) {
+        image.dispose();
+      }
       return;
     }
-    final owned = images.cast<ui.Image>();
     _replace(
       _Stack(
-        look.key,
         owned.first,
         owned.sublist(1, 1 + look.cuts.length),
         owned.sublist(1 + look.cuts.length),
@@ -155,18 +159,18 @@ class _LayeredSpriteState extends State<_LayeredSprite> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = stack != null && stack!.key == widget.look.key;
+    final ready = stack;
     final base = _image(widget.look.base, widget.spriteKey);
     return Stack(
       // The base image sizes the stack exactly as the plain sprite would.
       fit: StackFit.passthrough,
       children: [
-        Opacity(opacity: ready ? 0 : 1, child: base),
-        if (ready)
+        Opacity(opacity: ready == null ? 1 : 0, child: base),
+        if (ready != null)
           Positioned.fill(
             child: CustomPaint(
               key: widget.layerKey,
-              painter: _StackPainter(stack!),
+              painter: _StackPainter(ready),
             ),
           ),
       ],
@@ -175,8 +179,7 @@ class _LayeredSpriteState extends State<_LayeredSprite> {
 }
 
 class _Stack {
-  _Stack(this.key, this.base, this.cuts, this.layers);
-  final String key;
+  _Stack(this.base, this.cuts, this.layers);
   final ui.Image base;
   final List<ui.Image> cuts;
   final List<ui.Image> layers;

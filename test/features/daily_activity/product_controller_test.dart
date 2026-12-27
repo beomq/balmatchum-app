@@ -582,7 +582,7 @@ void main() {
     );
     expect(
       controller.wornLook('maltese')!.layers,
-      contains('assets/wardrobe/items/padding/tomato/maltese.png'),
+      contains('assets/wardrobe/items/padding/tomato/maltese.webp'),
     );
     await controller.wardrobeAction(
       const WardrobeAction(WardrobeActionKind.takeOffSlot, 'torso'),
@@ -746,7 +746,7 @@ void main() {
     expect(controller.store!.equippedTheme, 'sunny');
     expect(
       controller.wornLook('maltese')!.layers,
-      contains('assets/wardrobe/items/padding/pine/maltese.png'),
+      contains('assets/wardrobe/items/padding/pine/maltese.webp'),
     );
     expect(controller.streak, isNotNull);
   });
