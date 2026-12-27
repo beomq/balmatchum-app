@@ -232,7 +232,10 @@ class ProductController extends ChangeNotifier {
   }
 
   Future<void> sync() async {
-    if (busy || adBusy || hasPendingClaim || !connected || !_active) return;
+    if (busy || adBusy || !connected || !_active) return;
+    // An upload could change the revision of an unresolved ad claim.
+    // Only update the device count until the original request is settled.
+    if (hasPendingClaim) return steps.refresh();
     busy = true;
     error = null;
     notifyListeners();

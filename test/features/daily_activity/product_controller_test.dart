@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:balmatchum_app/features/daily_activity/product_controller.dart';
+import 'package:balmatchum_app/features/daily_activity/record_mapping.dart';
 import 'package:balmatchum_app/features/daily_activity/product_repository.dart';
 import 'package:balmatchum_app/features/daily_activity/home_bootstrap.dart';
 import 'package:balmatchum_app/features/daily_activity/step_streak.dart';
@@ -423,6 +424,7 @@ class _UploadRig {
 Future<void> _uploadRig(
   Future<void> Function(_UploadRig rig) body, {
   bool registered = true,
+  List<String>? adClaims,
 }) => HttpOverrides.runWithHttpOverrides(() async {
   final dir = await Directory.systemTemp.createTemp('home-sync-');
   addTearDown(() => dir.delete(recursive: true));
@@ -431,6 +433,31 @@ Future<void> _uploadRig(
   late final AccountRepository repository;
   final subscription = server.listen((request) async {
     final name = request.uri.pathSegments.last;
+    if (name == 'claimDayWithAd') {
+      final claims = adClaims!;
+      claims.add(await utf8.decoder.bind(request).join());
+      repository.calls.add(name);
+      if (claims.length == 1) {
+        request.response.statusCode = 500;
+        request.response.write('response unavailable');
+      } else {
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode(
+            RewardGrant(
+              ledgerId: 1,
+              date: _todayKey(),
+              amount: 20,
+              fromUnits: 0,
+              throughUnits: 20,
+              grantedAt: DateTime.now().toUtc(),
+            ).toJson(),
+          ),
+        );
+      }
+      await request.response.close();
+      return;
+    }
     await request.drain<void>();
     repository.calls.add(name);
     request.response.headers.contentType = ContentType.json;
@@ -946,6 +973,47 @@ void main() {
   });
 
   group('sync', () {
+    test(
+      'a lost ad claim permits device reads but no upload or replay',
+      () async {
+        final claims = <String>[];
+        await _uploadRig(adClaims: claims, (rig) async {
+          final c = rig.controller;
+          final calls = rig.repository.calls;
+          await c.refresh();
+          final original = c.today!;
+          final day = recordDay(
+            original.copyWith(rewardStatus: 'adRequired', claimablePoints: 0),
+          );
+          await expectLater(
+            c.claimWithAd(day, 'watched'),
+            throwsA(isA<ServerpodClientException>()),
+          );
+          expect(claims, hasLength(1));
+          expect(c.hasPendingClaim, isTrue);
+          expect(calls, ['home', 'claimDayWithAd']);
+          calls.clear();
+          for (var i = 0; i < 2; i++) {
+            final previous = c.steps.result;
+            await c.sync();
+            expect(c.steps.count, 9000);
+            expect(c.steps.result, isNot(same(previous)));
+            expect(calls, isEmpty);
+            expect(c.today, same(original));
+            expect(c.pendingClaimDate, day.date);
+            expect(c.hasPendingClaim, isTrue);
+            expect(claims, hasLength(1));
+          }
+          expect(await c.retryClaim(), 20);
+          expect(claims, [claims.first, claims.first]);
+          expect(calls, ['claimDayWithAd', 'home']);
+          expect(c.hasPendingClaim, isFalse);
+          await c.sync();
+          expect(calls, ['claimDayWithAd', 'home', 'home', 'submitSteps']);
+        });
+      },
+    );
+
     test('takes the started bootstrap, then uploads once', () async {
       await _uploadRig((rig) async {
         rig.bootstrap.start('A', rig.repository.home);

@@ -963,6 +963,8 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
                       onPressed: product.busy ? null : product.connect,
                       child: const Text('개발 테스트 사용자 연결'),
                     ),
+                  if (product.hasPendingClaim && !product.busy)
+                    const Text('포인트 받기 결과를 확인해 주세요.'),
                   if (product.error != null) Text(product.error!),
                   if (product.error != null && product.account != null)
                     OutlinedButton(

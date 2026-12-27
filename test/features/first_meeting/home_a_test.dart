@@ -14,6 +14,7 @@ import 'package:balmatchum_app/features/quiz/quiz_providers.dart';
 import 'package:balmatchum_app/features/daily_activity/daily_steps_controller.dart';
 import 'package:balmatchum_app/features/daily_activity/product_controller.dart';
 import 'package:balmatchum_app/features/daily_activity/product_repository.dart';
+import 'package:balmatchum_app/features/daily_activity/record_mapping.dart';
 import 'package:balmatchum_app/features/daily_activity/today_reward_sheet.dart';
 import 'package:balmatchum_app/features/first_meeting/domain/first_meeting.dart';
 import 'package:balmatchum_app/features/first_meeting/first_meeting_screen.dart';
@@ -38,6 +39,7 @@ import '../billing/billing_http_harness.dart'
     show BillingMemoryAuth, presentBilling;
 import '../daily_activity/product_controller_test.dart'
     show AccountRepository, outfitStore, record, themeStore, wardrobeStore;
+import '../daily_activity/reward_panel_test.dart' show LedgerRepository;
 import '../quiz/authenticated_quiz_test.dart' show Quizzes, question;
 import '../wardrobe/wardrobe_screen_test.dart' show snap;
 import 'domain/authenticated_profile_test.dart' show Profiles, view;
@@ -723,6 +725,50 @@ void main() {
     expect(text(tester, 'daily_steps_count'), '–');
     expect(retry, findsOneWidget);
   });
+
+  testWidgets(
+    'pull during a lost claim reads the phone and shows how to check the result',
+    (tester) async {
+      final server = LedgerRepository()..loseNextAnswer = true;
+      server.current = server.current.copyWith(
+        date: todayKey,
+        rewardStatus: 'adRequired',
+        claimablePoints: 0,
+      );
+      final product = productFor(server);
+      await pumpHome(tester, product: product, read: available(4200));
+      await expectLater(
+        product.claimWithAd(recordDay(product.today!), 'watched'),
+        throwsA(isA<SocketException>()),
+      );
+      final before = reads;
+      next = available(6800);
+      await tester.fling(
+        find.byType(RefreshIndicator),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(reads, before + 1);
+      expect(text(tester, 'daily_steps_count'), '6,800');
+      final notice = find.textContaining('포인트 받기 결과를 확인해 주세요');
+      expect(notice, findsOneWidget);
+      expect(server.ids, hasLength(1));
+      await tester.ensureVisible(key('home_reward'));
+      await tester.tap(key('home_reward'));
+      await tester.pumpAndSettle();
+      final retry = key('reward_retry_claim');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(server.ids, hasLength(2));
+      expect(server.ids.last, server.ids.first);
+      expect(server.grants, 1);
+      await tester.tap(key('reward_close'));
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+    },
+  );
 
   testWidgets('the streak counts recorded days and outlives a failed refresh', (
     tester,
