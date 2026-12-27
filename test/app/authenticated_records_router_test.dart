@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../features/daily_activity/product_controller_test.dart'
     show AccountRepository;
+import '../features/first_meeting/home_a_test.dart' show HomeServer;
 import '../features/quiz/authenticated_quiz_test.dart' show Quizzes;
 import '../features/first_meeting/domain/first_meeting_test.dart'
     show MemoryStorage;
@@ -87,6 +88,69 @@ void main() {
       meeting.dispose();
     },
   );
+
+  testWidgets('returning from a quiz refreshes only the wallet once', (
+    tester,
+  ) async {
+    if (appFlavor == 'dev') return;
+    final meeting = FirstMeetingController(
+      storage: MemoryStorage(),
+      profileRepository: Profiles()..current = view(),
+    );
+    await meeting.initialize();
+    final repository = HomeServer()..balance = 42;
+    final steps = DailyStepsController(
+      readSteps: () async =>
+          const DailyStepsResult(DailyStepsStatus.empty, null),
+    );
+    final product = ProductController(repository, steps, null, account: 'A');
+    final quizzes = Quizzes();
+    final quiz = QuizController(quizzes, isCurrentAccount: () => true);
+    final container = ProviderContainer(
+      overrides: [
+        authenticatedMeetingControllerProvider.overrideWithValue(meeting),
+        authenticatedProductControllerProvider.overrideWithValue(product),
+        authenticatedQuizControllerProvider.overrideWithValue(quiz),
+        dailyStepsControllerProvider.overrideWithValue(steps),
+      ],
+    );
+    addTearDown(() {
+      container.dispose();
+      product.dispose();
+      quiz.dispose();
+      quizzes.client.close();
+      steps.dispose();
+      meeting.dispose();
+      repository.client.close();
+    });
+    final router = container.read(routerProvider);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: meetingTheme(), routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('42P'), findsOneWidget);
+    repository.calls.clear();
+    await tap('home_tile_quiz');
+    await tap('quiz_1_choice_0');
+    expect(find.byKey(const ValueKey('quiz_result_correct')), findsOneWidget);
+    repository.balance += quizzes.current.free!.awardedPoints;
+    expect(repository.calls, isEmpty);
+    await tap('quiz_home');
+    expect(find.text('44P'), findsOneWidget);
+    expect(repository.calls, ['wallet']);
+    await tap('home_tile_quiz');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(repository.calls, ['wallet', 'wallet']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'completed account opens photo with actual dog and record routes',

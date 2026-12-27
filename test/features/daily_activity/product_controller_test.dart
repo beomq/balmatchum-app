@@ -356,6 +356,12 @@ class AccountRepository extends ProductRepository {
   }
 }
 
+class _SlowWallet extends AccountRepository {
+  var next = Completer<WalletView>();
+  @override
+  Future<WalletView> wallet() => next.future;
+}
+
 class MissingSessionRepository extends ProductRepository {
   MissingSessionRepository() : super(Client('http://localhost/'));
   @override
@@ -484,6 +490,47 @@ Future<void> _uploadRig(
 }, _RealHttp());
 
 void main() {
+  test(
+    'a late quiz balance cannot undo a purchase or cross accounts',
+    () async {
+      final repository = _SlowWallet();
+      var active = true;
+      final steps = DailyStepsController(
+        readSteps: () async =>
+            const DailyStepsResult(DailyStepsStatus.empty, null),
+      );
+      final product = ProductController(
+        repository,
+        steps,
+        null,
+        account: 'A',
+        isCurrentAccount: () => active,
+      );
+      addTearDown(() {
+        product.dispose();
+        steps.dispose();
+        repository.client.close();
+      });
+      final initial = WalletView(
+        balance: 42,
+        streamGeneration: 0,
+        policyVersion: 'test',
+      );
+      product.wallet = initial;
+      final beforePurchase = product.refreshQuizBalance();
+      product.wallet = initial.copyWith(balance: 39);
+      repository.next.complete(initial.copyWith(balance: 44));
+      await beforePurchase;
+      expect(product.wallet!.balance, 39);
+      repository.next = Completer();
+      final beforeLogout = product.refreshQuizBalance();
+      active = false;
+      repository.next.complete(initial.copyWith(balance: 50));
+      await beforeLogout;
+      expect(product.wallet!.balance, 39);
+    },
+  );
+
   test(
     'authenticated provider replaces controller for account changes and logout',
     () async {

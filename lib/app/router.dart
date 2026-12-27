@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
@@ -99,6 +101,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             GoRoute(
               path: 'quiz',
+              onExit: (_, _) {
+                unawaited(
+                  ref.read(productControllerProvider).refreshQuizBalance(),
+                );
+                return true;
+              },
               builder: (context, state) => DailyQuizScreen(
                 loadQuiz: ref.read(productControllerProvider).loadQuiz,
                 loadHistory: () async {
@@ -290,6 +298,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'quiz',
+            onExit: (_, _) {
+              unawaited(
+                ref
+                    .read(authenticatedProductControllerProvider)
+                    ?.refreshQuizBalance(),
+              );
+              return true;
+            },
             builder: (context, state) => AuthenticatedQuizScreen(
               key: ObjectKey(authenticated),
               controller: ref.read(authenticatedQuizControllerProvider)!,

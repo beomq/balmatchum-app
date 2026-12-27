@@ -77,6 +77,7 @@ class ProductController extends ChangeNotifier {
   String? error;
   api.DailyRecord? today;
   api.WalletView? wallet;
+  int _walletRead = 0;
   bool get isActive => _active;
   api.ThemeStore? store;
   api.OutfitStore? outfits;
@@ -146,6 +147,27 @@ class ProductController extends ChangeNotifier {
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  /// A quiz can credit points without changing today's step record.
+  Future<void> refreshQuizBalance() async {
+    if (!_active || !connected) return;
+    final previous = wallet;
+    final request = ++_walletRead;
+    try {
+      final current = await repository.wallet();
+      if (!_active ||
+          !connected ||
+          request != _walletRead ||
+          !identical(wallet, previous)) {
+        return;
+      }
+      wallet = current;
+      notifyListeners();
+    } catch (_) {
+      // The home still has its last confirmed balance if this read fails.
+      return;
     }
   }
 
