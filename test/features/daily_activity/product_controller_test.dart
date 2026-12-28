@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:balmatchum_app/features/daily_activity/product_controller.dart';
+import 'package:balmatchum_app/features/daily_activity/record_mapping.dart';
 import 'package:balmatchum_app/features/daily_activity/product_repository.dart';
 import 'package:balmatchum_app/features/daily_activity/home_bootstrap.dart';
 import 'package:balmatchum_app/features/daily_activity/step_streak.dart';
@@ -356,6 +357,16 @@ class AccountRepository extends ProductRepository {
   }
 }
 
+class _SlowWallet extends AccountRepository {
+  final snapshot = Completer<HomeSnapshot>();
+  @override
+  Future<HomeSnapshot> home() => snapshot.future;
+
+  var next = Completer<WalletView>();
+  @override
+  Future<WalletView> wallet() => next.future;
+}
+
 class MissingSessionRepository extends ProductRepository {
   MissingSessionRepository() : super(Client('http://localhost/'));
   @override
@@ -417,6 +428,7 @@ class _UploadRig {
 Future<void> _uploadRig(
   Future<void> Function(_UploadRig rig) body, {
   bool registered = true,
+  List<String>? adClaims,
 }) => HttpOverrides.runWithHttpOverrides(() async {
   final dir = await Directory.systemTemp.createTemp('home-sync-');
   addTearDown(() => dir.delete(recursive: true));
@@ -425,6 +437,31 @@ Future<void> _uploadRig(
   late final AccountRepository repository;
   final subscription = server.listen((request) async {
     final name = request.uri.pathSegments.last;
+    if (name == 'claimDayWithAd') {
+      final claims = adClaims!;
+      claims.add(await utf8.decoder.bind(request).join());
+      repository.calls.add(name);
+      if (claims.length == 1) {
+        request.response.statusCode = 500;
+        request.response.write('response unavailable');
+      } else {
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode(
+            RewardGrant(
+              ledgerId: 1,
+              date: _todayKey(),
+              amount: 20,
+              fromUnits: 0,
+              throughUnits: 20,
+              grantedAt: DateTime.now().toUtc(),
+            ).toJson(),
+          ),
+        );
+      }
+      await request.response.close();
+      return;
+    }
     await request.drain<void>();
     repository.calls.add(name);
     request.response.headers.contentType = ContentType.json;
@@ -484,6 +521,113 @@ Future<void> _uploadRig(
 }, _RealHttp());
 
 void main() {
+  group('wallet request order', () {
+    late _SlowWallet server;
+    late ProductController product;
+    late HomeSnapshot snapshot;
+    setUp(() async {
+      final source = AccountRepository();
+      addTearDown(source.client.close);
+      snapshot = await source.home();
+      server = _SlowWallet();
+      product = accountController(server);
+    });
+
+    for (final quizFirst in [false, true]) {
+      final first = quizFirst ? 'quiz' : 'home';
+      for (final fail in [false, true]) {
+        final outcome = fail ? 'failed' : 'successful';
+        test('older home, $outcome quiz, $first answers first', () async {
+          final home = product.refresh();
+          final quiz = product.refreshQuizBalance();
+          Future<void> finishHome() {
+            server.snapshot.complete(snapshot);
+            return home;
+          }
+
+          Future<void> finishQuiz() {
+            if (fail) {
+              server.next.completeError(const SocketException('offline'));
+            } else {
+              server.next.complete(snapshot.wallet.copyWith(balance: 44));
+            }
+            return quiz;
+          }
+
+          if (quizFirst) {
+            await finishQuiz();
+            await finishHome();
+          } else {
+            await finishHome();
+            await finishQuiz();
+          }
+          expect(product.wallet!.balance, fail ? 42 : 44);
+          expect(product.today, same(snapshot.day));
+          expect(product.wardrobeStore, same(snapshot.wardrobe));
+        });
+      }
+
+      test('later home wins when $first answers first', () async {
+        final quiz = product.refreshQuizBalance();
+        final home = product.refresh();
+        if (quizFirst) {
+          server.next.complete(snapshot.wallet.copyWith(balance: 44));
+          await quiz;
+        }
+        server.snapshot.complete(
+          snapshot.copyWith(wallet: snapshot.wallet.copyWith(balance: 46)),
+        );
+        await home;
+        if (!quizFirst) {
+          server.next.complete(snapshot.wallet.copyWith(balance: 44));
+          await quiz;
+        }
+        expect(product.wallet!.balance, 46);
+      });
+    }
+  });
+
+  test(
+    'a late quiz balance cannot undo a purchase or cross accounts',
+    () async {
+      final repository = _SlowWallet();
+      var active = true;
+      final steps = DailyStepsController(
+        readSteps: () async =>
+            const DailyStepsResult(DailyStepsStatus.empty, null),
+      );
+      final product = ProductController(
+        repository,
+        steps,
+        null,
+        account: 'A',
+        isCurrentAccount: () => active,
+      );
+      addTearDown(() {
+        product.dispose();
+        steps.dispose();
+        repository.client.close();
+      });
+      final initial = WalletView(
+        balance: 42,
+        streamGeneration: 0,
+        policyVersion: 'test',
+      );
+      product.wallet = initial;
+      final beforePurchase = product.refreshQuizBalance();
+      product.wallet = initial.copyWith(balance: 39);
+      repository.next.complete(initial.copyWith(balance: 44));
+      await beforePurchase;
+      expect(product.wallet!.balance, 39);
+      repository.next = Completer();
+      final beforeLogout = product.refreshQuizBalance();
+      active = false;
+      repository.next.complete(initial.copyWith(balance: 50));
+      await beforeLogout;
+      expect(product.wallet!.balance, 39);
+    },
+  );
+
   test(
     'authenticated provider replaces controller for account changes and logout',
     () async {
@@ -899,6 +1043,47 @@ void main() {
   });
 
   group('sync', () {
+    test(
+      'a lost ad claim permits device reads but no upload or replay',
+      () async {
+        final claims = <String>[];
+        await _uploadRig(adClaims: claims, (rig) async {
+          final c = rig.controller;
+          final calls = rig.repository.calls;
+          await c.refresh();
+          final original = c.today!;
+          final day = recordDay(
+            original.copyWith(rewardStatus: 'adRequired', claimablePoints: 0),
+          );
+          await expectLater(
+            c.claimWithAd(day, 'watched'),
+            throwsA(isA<ServerpodClientException>()),
+          );
+          expect(claims, hasLength(1));
+          expect(c.hasPendingClaim, isTrue);
+          expect(calls, ['home', 'claimDayWithAd']);
+          calls.clear();
+          for (var i = 0; i < 2; i++) {
+            final previous = c.steps.result;
+            await c.sync();
+            expect(c.steps.count, 9000);
+            expect(c.steps.result, isNot(same(previous)));
+            expect(calls, isEmpty);
+            expect(c.today, same(original));
+            expect(c.pendingClaimDate, day.date);
+            expect(c.hasPendingClaim, isTrue);
+            expect(claims, hasLength(1));
+          }
+          expect(await c.retryClaim(), 20);
+          expect(claims, [claims.first, claims.first]);
+          expect(calls, ['claimDayWithAd', 'home']);
+          expect(c.hasPendingClaim, isFalse);
+          await c.sync();
+          expect(calls, ['claimDayWithAd', 'home', 'home', 'submitSteps']);
+        });
+      },
+    );
+
     test('takes the started bootstrap, then uploads once', () async {
       await _uploadRig((rig) async {
         rig.bootstrap.start('A', rig.repository.home);

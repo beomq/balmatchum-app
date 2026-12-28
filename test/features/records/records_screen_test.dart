@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:balmatchum_app/features/daily_activity/product_repository.dart';
 import 'package:balmatchum_app/features/first_meeting/meeting_theme.dart';
 import 'package:balmatchum_app/features/records/product_page.dart';
 import 'package:balmatchum_app/features/records/records_models.dart';
@@ -274,6 +275,41 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('0걸음과는 달라요')), findsOneWidget);
     expect(find.textContaining('GPS'), findsNothing);
     expect(find.byKey(const ValueKey('records_claim')), findsNothing);
+  });
+
+  testWidgets('only deleting today warns that further steps earn nothing', (
+    tester,
+  ) async {
+    final today = ProductRepository.today;
+    for (final offset in [0, 1]) {
+      final selected = today.subtract(Duration(days: offset));
+      await tester.pumpWidget(
+        host(
+          RecordDayScreen(
+            key: ValueKey(selected),
+            date: selected,
+            isToday: offset == 0,
+            loadDay: (_) async => day(routes: []),
+            deleteDay: (_) async => throw StateError('not confirmed'),
+            claimDay: (_) async => throw StateError('no claim'),
+            onBack: () {},
+            onHome: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('records_delete_day'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('오늘은 더 걸어도 기록과 포인트가 쌓이지 않아요.'),
+        offset == 0 ? findsOneWidget : findsNothing,
+      );
+      expect(find.textContaining('이미 받은 포인트는 그대로 유지'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('records_delete_cancel')));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('cancelled day delete calls nothing; copy covers both rules', (

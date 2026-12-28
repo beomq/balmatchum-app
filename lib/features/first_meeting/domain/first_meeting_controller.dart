@@ -202,7 +202,15 @@ class FirstMeetingController extends ChangeNotifier {
 
   Future<void> restore() => _run(() async {
     final server = profileRepository;
-    final latest = server == null ? null : await server.getProfile();
+    final ProfileView? latest;
+    try {
+      latest = await server?.getProfile();
+    } on ProfileException {
+      rethrow;
+    } on Exception {
+      if (!_disposed) profileError = 'readFailed';
+      return;
+    }
     if (_disposed) return;
     final payload = await storage.read();
     if (_disposed) return;

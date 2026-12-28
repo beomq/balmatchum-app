@@ -97,7 +97,7 @@ class PhotoScreenState extends State<PhotoScreen> {
 
   Future<void> leave(VoidCallback action) async {
     if (editor.busy) return;
-    if (editor.photo != null) {
+    if (editor.photo != null && !editor.saved) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(

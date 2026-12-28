@@ -76,7 +76,19 @@ class ProductController extends ChangeNotifier {
   });
   String? error;
   api.DailyRecord? today;
-  api.WalletView? wallet;
+  int _walletRead = 0;
+  int _walletApplied = -1; // The preloaded home is request zero.
+  api.WalletView? _wallet;
+  api.WalletView? get wallet => _wallet;
+  set wallet(api.WalletView? value) => _applyWallet(++_walletRead, value);
+
+  bool _applyWallet(int request, api.WalletView? value) {
+    if (request <= _walletApplied) return false;
+    _walletApplied = request;
+    _wallet = value;
+    return true;
+  }
+
   bool get isActive => _active;
   api.ThemeStore? store;
   api.OutfitStore? outfits;
@@ -149,11 +161,25 @@ class ProductController extends ChangeNotifier {
     }
   }
 
+  /// A quiz can credit points without changing today's step record.
+  Future<void> refreshQuizBalance() async {
+    if (!_active || !connected) return;
+    final request = ++_walletRead;
+    try {
+      final current = await repository.wallet();
+      if (!_active || !connected) return;
+      if (_applyWallet(request, current)) notifyListeners();
+    } catch (_) {
+      // The home still has its last confirmed balance if this read fails.
+      return;
+    }
+  }
+
   /// One home snapshot replaces today, the wallet, themes, outfits and the
   /// streak together. A failed read throws and leaves the last state shown.
   Future<void> refresh() async {
     _checkAccount();
-    final snapshot = await _readSnapshot();
+    final (request, snapshot) = await _readSnapshot();
     _checkAccount();
     if (account == null) {
       final question = await repository.quiz(ProductRepository.today);
@@ -164,7 +190,7 @@ class ProductController extends ChangeNotifier {
     outfits = snapshot.outfits;
     wardrobeStore = snapshot.wardrobe;
     today = snapshot.day;
-    wallet = snapshot.wallet;
+    _applyWallet(request, snapshot.wallet);
     _recentDays = snapshot.recentDays;
     _snapshotDate = DateTime.parse(snapshot.date);
     // The same [StepStreak.window] days the records page reads.
@@ -175,14 +201,15 @@ class ProductController extends ChangeNotifier {
   /// The bootstrap's snapshot the first time, a fresh read after that. A
   /// snapshot of another KST day than the device's is read once more; if the
   /// server still disagrees, its date is today (the device clock can be off).
-  Future<api.HomeSnapshot> _readSnapshot() async {
+  Future<(int, api.HomeSnapshot)> _readSnapshot() async {
     final started = account == null ? null : bootstrap?.take(account!);
+    final request = started == null ? ++_walletRead : 0;
     final snapshot = await (started ?? repository.home());
     if (snapshot.date == ProductRepository.dateKey(ProductRepository.today)) {
-      return snapshot;
+      return (request, snapshot);
     }
     _checkAccount();
-    return repository.home();
+    return (++_walletRead, await repository.home());
   }
 
   /// Puts an upload's answer in place of the same day without another read;
@@ -210,7 +237,10 @@ class ProductController extends ChangeNotifier {
   }
 
   Future<void> sync() async {
-    if (busy || adBusy || hasPendingClaim || !connected || !_active) return;
+    if (busy || adBusy || !connected || !_active) return;
+    // An upload could change the revision of an unresolved ad claim.
+    // Only update the device count until the original request is settled.
+    if (hasPendingClaim) return steps.refresh();
     busy = true;
     error = null;
     notifyListeners();

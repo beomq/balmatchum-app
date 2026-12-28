@@ -16,6 +16,7 @@ import '../records/product_page.dart'
 import '../records/status_widgets.dart';
 import '../wardrobe/dog_sprite.dart';
 import '../wardrobe/set_effect.dart';
+import '../wardrobe/wardrobe_models.dart';
 import 'breed_pager.dart';
 import 'domain/first_meeting.dart';
 import 'home_goal_card.dart';
@@ -146,6 +147,11 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
     } on Exception {
       if (mounted) setState(() => loadError = '체험 기록을 읽지 못했습니다. 다시 시도해 주세요.');
     }
+  }
+
+  Future<void> retryLoad(FirstMeetingController c) async {
+    await c.initialize();
+    if (mounted) name.text = c.state.name;
   }
 
   void changed() {
@@ -447,15 +453,14 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
                 child: const Text('저장 결과 확인 · 재시도'),
               ),
             if (c.profileError != null) ...[
-              MeetingNotice(
-                '서버 프로필 확인',
-                c.profileError == 'staleRevision'
-                    ? '다른 기기에서 변경되었어요. 최신 정보를 확인하고 다시 시도해 주세요.'
-                    : '프로필을 확인하지 못했어요. 다시 시도해 주세요.',
-              ),
+              MeetingNotice('서버 프로필 확인', switch (c.profileError) {
+                'staleRevision' => '다른 기기에서 변경되었어요. 최신 정보를 확인하고 다시 시도해 주세요.',
+                'readFailed' => '프로필을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+                _ => '프로필을 확인하지 못했어요. 다시 시도해 주세요.',
+              }),
               if (!c.isRestored)
                 OutlinedButton(
-                  onPressed: c.isBusy ? null : c.initialize,
+                  onPressed: c.isBusy ? null : () => retryLoad(c),
                   child: const Text('프로필 다시 읽기'),
                 ),
             ],
@@ -476,12 +481,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
                 OutlinedButton(onPressed: reset, child: const Text('체험 초기화')),
               if (c.error == FirstMeetingError.storage && !c.isRestored)
                 OutlinedButton(
-                  onPressed: c.isBusy
-                      ? null
-                      : () async {
-                          await c.initialize();
-                          name.text = c.state.name;
-                        },
+                  onPressed: c.isBusy ? null : () => retryLoad(c),
                   child: const Text('체험 기록 다시 읽기'),
                 ),
             ],
@@ -963,6 +963,8 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
                       onPressed: product.busy ? null : product.connect,
                       child: const Text('개발 테스트 사용자 연결'),
                     ),
+                  if (product.hasPendingClaim && !product.busy)
+                    const Text('포인트 받기 결과를 확인해 주세요.'),
                   if (product.error != null) Text(product.error!),
                   if (product.error != null && product.account != null)
                     OutlinedButton(
@@ -1179,12 +1181,14 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
   /// The outfit the stage draws, from the last confirmed server state; null
   /// while that state is not known.
   String? wardrobeStatus() {
-    final outfits = widget.product?.outfits;
-    if (outfits == null) return null;
-    for (final item in outfits.items) {
-      if (item.outfitId == outfits.equippedOutfit) return '착용 중 · ${item.name}';
-    }
-    return '착용한 옷 없음';
+    final wardrobe = widget.product?.wardrobeStore;
+    if (wardrobe == null) return null;
+    if (wardrobe.equipped.isEmpty) return '착용한 옷 없음';
+    final names = [
+      for (final worn in wardrobe.equipped)
+        if (wardrobe.item(worn.itemId) case final item?) item.name,
+    ];
+    return names.isEmpty ? null : '착용 중 · ${names.join(' · ')}';
   }
 
   Widget dogCard(

@@ -245,6 +245,25 @@ void main() {
       await tester.runAsync(() => idle(state));
       await tester.pumpAndSettle();
       expect(adapter.shared, orderedEquals(adapter.saved!));
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_back')));
+      await tester.tap(find.byKey(const ValueKey('photo_back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(back, 2);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_reedit')));
+      await tester.tap(find.byKey(const ValueKey('photo_reedit')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_flip')));
+      await tester.tap(find.byKey(const ValueKey('photo_flip')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_back')));
+      await tester.tap(find.byKey(const ValueKey('photo_back')));
+      await tester.pumpAndSettle();
+      expect(find.text('계속 편집'), findsOneWidget);
+      expect(back, 2);
+      await tester.tap(find.text('계속 편집'));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('photo_canvas')), findsOneWidget);
       await tester.runAsync(
         () => tester.pumpWidget(
