@@ -42,6 +42,36 @@ void main() {
     expect(find.byType(Icon), findsNothing);
   });
 
+  testWidgets('a failed check names the check button only while it shows', (
+    tester,
+  ) async {
+    final controller = AdsController(
+      server: FakeAdsServer([]),
+      sdk: FakeAdsSdk([]),
+    )..status = AdsStatus.failed;
+    addTearDown(controller.dispose);
+    for (final intent in [adIntent(), null]) {
+      controller.intent = intent;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdsSheet(
+              key: ValueKey(intent),
+              controller: controller,
+              purpose: 'dailyReward',
+              targetDate: '2026-10-19',
+              targetRevision: 2,
+            ),
+          ),
+        ),
+      );
+      final shown = intent == null ? findsNothing : findsOneWidget;
+      expect(find.byKey(const ValueKey('ads_refresh')), shown);
+      expect(find.textContaining('시청 확인하기를 눌러'), shown);
+      expect(find.byKey(const ValueKey('ads_retry')), findsOneWidget);
+    }
+  });
+
   for (final width in [390.0, 1440.0]) {
     for (final brightness in Brightness.values) {
       testWidgets('sheet fits $width $brightness with large text', (

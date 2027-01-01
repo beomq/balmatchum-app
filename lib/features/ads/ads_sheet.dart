@@ -133,7 +133,7 @@ class _AdsSheetState extends State<AdsSheet> with WidgetsBindingObserver {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    _message(controller.status),
+                    _message(controller),
                     key: ValueKey('ads_status_${controller.status.name}'),
                   ),
                 ),
@@ -195,7 +195,7 @@ class _AdsSheetState extends State<AdsSheet> with WidgetsBindingObserver {
   );
 }
 
-String _message(AdsStatus status) => switch (status) {
+String _message(AdsController controller) => switch (controller.status) {
   AdsStatus.idle => '광고를 끝까지 봤는지 확인해요.',
   AdsStatus.preparing => '광고 설정과 개인정보 동의를 확인하고 있어요.',
   AdsStatus.creating => '광고 볼 준비를 하고 있어요.',
@@ -204,6 +204,9 @@ String _message(AdsStatus status) => switch (status) {
   AdsStatus.checking => '광고 시청을 확인하고 있어요.',
   AdsStatus.missingConfiguration => '지금은 광고를 볼 수 없어요. 나중에 다시 시도해 주세요.',
   AdsStatus.consentRequired => '광고 요청을 위한 개인정보 동의가 필요해요.',
+  // 이미 본 사람이 다시 시도하면 새 광고가 나올 수 있다.
+  AdsStatus.failed when controller.canRefresh =>
+    '광고 확인을 마치지 못했어요. 광고를 이미 봤다면 시청 확인하기를 눌러 주세요.',
   AdsStatus.failed => '광고 확인을 마치지 못했어요. 다시 시도해 주세요.',
   AdsStatus.cancelled => '광고 보기가 취소됐어요. 계정이 바뀌었다면 다시 열어 주세요.',
   AdsStatus.pending => '광고 시청 확인이 아직 끝나지 않았어요. 잠시 후 시청 확인하기를 눌러 주세요.',
