@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'colour_sheet.dart';
 import 'wardrobe_art.dart';
 
 /// Pen sizes of the companion outside home (guide 3.6): beside a result or a
@@ -15,9 +16,9 @@ abstract final class DogSpriteSize {
 
 /// The companion's approved sprite, optionally wearing a [look].
 ///
-/// Every layer shares its sprite's exact canvas, so the stack is painted into
-/// the box the base sprite was laid out in, with the same contain fit and
-/// centre alignment and no smoothing. Until the next outfit is decoded,
+/// Each cropped colour returns to its place on the base sprite's canvas,
+/// with the same contain fit, centre alignment and no smoothing.
+/// Until the next outfit is decoded,
 /// keep the last complete one for this dog, or the plain sprite on first load.
 class DogSprite extends StatelessWidget {
   const DogSprite({
@@ -117,31 +118,41 @@ class _LayeredSpriteState extends State<_LayeredSprite> {
     final generation = ++_generation;
     final look = widget.look;
     final assets = [look.base, ...look.cuts, ...look.layers];
-    final List<ui.Image> owned;
+    List<ui.Image>? owned;
     try {
+      final sheets = look.sheetColours.isEmpty
+          ? const <String, ColourSheet>{}
+          : await ColourSheet.load(DefaultAssetBundle.of(context));
+      if (!mounted || generation != _generation) return;
       owned = await Future.wait(
         assets.map(_decode),
         eagerError: true,
         // Release both the pictures already decoded and any that arrive later.
         cleanUp: (image) => image.dispose(),
       );
+      if (!mounted || generation != _generation) return;
+      for (final (i, path) in assets.indexed) {
+        final colour = look.sheetColours[path];
+        if (colour == null) continue;
+        final sheet = owned[i];
+        owned[i] = sheets[path]!.restore(sheet, colour, owned.first);
+        sheet.dispose();
+      }
+      _replace(
+        _Stack(
+          owned.first,
+          owned.sublist(1, 1 + look.cuts.length),
+          owned.sublist(1 + look.cuts.length),
+        ),
+      );
+      owned = null; // Ownership moved to the stack.
     } on Object {
       if (mounted && generation == _generation) _replace(null);
-      return;
-    }
-    if (!mounted || generation != _generation) {
-      for (final image in owned) {
+    } finally {
+      for (final image in owned ?? const <ui.Image>[]) {
         image.dispose();
       }
-      return;
     }
-    _replace(
-      _Stack(
-        owned.first,
-        owned.sublist(1, 1 + look.cuts.length),
-        owned.sublist(1 + look.cuts.length),
-      ),
-    );
   }
 
   void _replace(_Stack? next) {

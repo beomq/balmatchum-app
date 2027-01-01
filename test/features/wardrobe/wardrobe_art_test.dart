@@ -1,10 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:balmatchum_app/features/wardrobe/colour_sheet.dart';
 import 'package:balmatchum_app/features/wardrobe/wardrobe_art.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('the Dart art table equals the exported catalog.json', () {
     final json = jsonDecode(
       File('assets/wardrobe/catalog.json').readAsStringSync(),
@@ -23,13 +27,22 @@ void main() {
     expect(json['backgrounds'], backgroundArt);
   });
 
-  test('every picture a wearable combination names is bundled', () {
+  test('every picture a wearable combination names is bundled', () async {
     final missing = <String>[];
+    final sheets = await ColourSheet.load(rootBundle);
+    final used = <String>{};
     for (final MapEntry(key: id, value: art) in itemArt.entries) {
       for (final breed in art.layered) {
         for (final colour in art.colours) {
           if (!hasArt(breed, id, colour)) continue;
           final look = lookFor(breed, [Worn(id, colour)]);
+          if (art.colours.length > 1) {
+            final path = look.sheetColours.keys.single;
+            expect(look.layers, contains(path));
+            expect(look.sheetColours[path], colour);
+            expect(sheets[path]?.colours, art.colours, reason: path);
+            used.add(path);
+          }
           for (final path in [look.base, ...look.cuts, ...look.layers]) {
             if (!File(path).existsSync()) missing.add(path);
           }
@@ -40,6 +53,7 @@ void main() {
       if (!File(path).existsSync()) missing.add(path);
     }
     expect(missing, isEmpty);
+    expect(sheets.keys, unorderedEquals(used));
   });
 
   test('pubspec declares every wardrobe picture folder so it is bundled', () {
@@ -72,14 +86,19 @@ void main() {
       '$dir/padding/cut/maltese.webp',
     ]);
     expect(look.layers, [
-      '$dir/booties/navy/maltese.webp',
+      'assets/wardrobe/colours/booties.maltese.webp',
       '$dir/beanie/fur/maltese.webp',
-      '$dir/padding/tomato/maltese.webp',
-      '$dir/beanie/pine/maltese.webp',
+      'assets/wardrobe/colours/padding.maltese.webp',
+      'assets/wardrobe/colours/beanie.maltese.webp',
       '$dir/booties/over/maltese.webp',
       '$dir/beanie/over/maltese.webp',
       '$dir/padding/over/maltese.webp',
     ]);
+    expect(look.sheetColours, {
+      'assets/wardrobe/colours/booties.maltese.webp': 'navy',
+      'assets/wardrobe/colours/padding.maltese.webp': 'tomato',
+      'assets/wardrobe/colours/beanie.maltese.webp': 'pine',
+    });
   });
 
   test('a formerly baked-padding breed now layers items like any other', () {
@@ -97,11 +116,15 @@ void main() {
     ]);
     expect(look.layers, [
       '$dir/rib-beanie/fur/beagle.webp',
-      '$dir/padding/navy/beagle.webp',
-      '$dir/rib-beanie/cream/beagle.webp',
+      'assets/wardrobe/colours/padding.beagle.webp',
+      'assets/wardrobe/colours/rib-beanie.beagle.webp',
       '$dir/rib-beanie/over/beagle.webp',
       '$dir/padding/over/beagle.webp',
     ]);
+    expect(look.sheetColours, {
+      'assets/wardrobe/colours/padding.beagle.webp': 'navy',
+      'assets/wardrobe/colours/rib-beanie.beagle.webp': 'cream',
+    });
     // The vest art still exists only for dachshund and shih-tzu.
     expect(hasArt('beagle', 'vest', 'classic'), isFalse);
   });

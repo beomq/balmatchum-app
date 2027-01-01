@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:balmatchum_app/features/wardrobe/dog_sprite.dart';
@@ -70,6 +71,23 @@ Future<Uint8List> picture(WidgetTester tester, String asset) => render(
   [asset],
 );
 
+// Independent full-canvas layers from before packing, not the painter's crop.
+Future<Uint8List> original(WidgetTester tester, String name) async {
+  final bytes = await tester.runAsync(() async {
+    final file = File('test/features/wardrobe/fixtures/maltese-$name.webp');
+    final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+    final image = (await codec.getNextFrame()).image;
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      return data!.buffer.asUint8List();
+    } finally {
+      image.dispose();
+      codec.dispose();
+    }
+  });
+  return bytes!;
+}
+
 void main() {
   setUp(() {
     final view =
@@ -99,7 +117,11 @@ void main() {
       );
       final after = await render(tester, DogSprite(asset: base), [base]);
       final cut = await picture(tester, look.cuts.single);
-      final layers = [for (final l in look.layers) await picture(tester, l)];
+      final layers = [
+        await original(tester, 'padding-tomato'),
+        for (final l in look.layers)
+          if (l.contains('/over/')) await picture(tester, l),
+      ];
 
       expect(listEquals(before, after), isTrue);
       var erased = 0;
@@ -126,6 +148,25 @@ void main() {
       expect(keptChanged, 0, reason: 'pixels outside cut and layers changed');
     },
   );
+
+  testWidgets('switching colours on one sheet repaints the same sprite', (
+    tester,
+  ) async {
+    Future<Uint8List> wear(String colour) {
+      final look = lookFor('maltese', [Worn('padding', colour)]);
+      return render(tester, DogSprite(asset: look.base, look: look), [
+        look.base,
+        ...look.cuts,
+        ...look.layers,
+      ]);
+    }
+
+    final tomato = await wear('tomato');
+    final pine = await wear('pine');
+    final back = await wear('tomato');
+    expect(listEquals(tomato, pine), isFalse);
+    expect(listEquals(tomato, back), isTrue);
+  });
 
   testWidgets('the worn sprite releases every image handle it receives', (
     tester,
@@ -192,8 +233,6 @@ void main() {
       Worn('booties', 'pine'),
       Worn('padding', 'tomato'),
     ]);
-    final padding = 'assets/wardrobe/items/padding/tomato/maltese.webp';
-    final booties = 'assets/wardrobe/items/booties/pine/maltese.webp';
     final overs = [
       for (final l in look.layers)
         if (l.contains('/over/')) l,
@@ -204,8 +243,8 @@ void main() {
       ...look.cuts,
       ...look.layers,
     ]);
-    final top = await picture(tester, padding);
-    final under = await picture(tester, booties);
+    final top = await original(tester, 'padding-tomato');
+    final under = await original(tester, 'booties-pine');
     final overPictures = [for (final o in overs) await picture(tester, o)];
 
     var overlap = 0;

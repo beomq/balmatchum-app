@@ -13,13 +13,15 @@
 - 입어 보기는 누구나 할 수 있고 서버를 부르지 않는다. 입어 보면 미리보기가 보이도록 맨 위로 스크롤한다. 사는 것은 확인 창을 거친다.
 
 ## 그림 (`assets/wardrobe/`)
-- `python -I ~/dori/balmatchum-art/monthly-gifts/export/export_monthly.py <앱 루트>`가 아트 폴더에서 복사하고 `catalog.json`을 쓴다(그림을 새로 그리지 않음, Pillow·numpy·scipy 필요). `wardrobe_art.dart`의 표와 `catalog.json`이 같은지, 그림 폴더가 모두 `pubspec.yaml` assets에 있는지는 `test/features/wardrobe/wardrobe_art_test.dart`가 확인한다. 새 아이템·색 폴더는 `pubspec.yaml`에 함께 더한다.
-- `items/<아이템>/<색>/<견종>.png`, `items/<아이템>/{cut,fur,over}/<견종>.png`, 배경 `backgrounds/<id>.png`, 효과 설정 `effects/presets.json`.
+- 원본은 기존 `export_monthly.py`로 별도 폴더에 내보낸다. 새 `catalog.json`을 앱에 반영하고 `wardrobe_art.dart`의 표를 맞춘다. 원본은 앱에 함께 넣지 않는다.
+- 앱 루트에서 `uv run tool/pack_wardrobe.py <내보낸 폴더>/assets/wardrobe/items`를 실행한다. 여러 색이 있는 옷은 `<아이템>/<색>/<견종>.png` 또는 `.webp`를 읽어 색마다 같은 범위를 자르고 카탈로그 순으로 가로로 붙인다. `colours/<아이템>.<견종>.webp`와 원래 위치·색 순서를 담은 `colours/index.json`을 함께 커밋한다. 모든 색을 원래 크기로 복원해 RGBA가 같은지 확인한 뒤에만 쓴다. 앱을 빌드할 때는 Python이 필요 없다.
+- 한 색인 조끼 `items/vest/classic/<견종>.webp`와 `items/<아이템>/{cut,fur,over}/<견종>.webp`는 묶지 않는다. 새로 생긴 별도 그림 폴더는 `pubspec.yaml`에 더한다. 배경은 `backgrounds/<id>.png`, 효과 설정은 `effects/presets.json`이다.
+- `fvm flutter test test/features/wardrobe`로 카탈로그와 색 순서, 그림 경로, 겹침과 갈아입기를 확인한다.
 - 30견종 모두 모든 아이템을 겹쳐 입는다(조끼만 닥스훈트·시추). 강아지 전체에 구운 패딩 그림은 더 쓰지 않는다. 다른 견종의 그림을 빌려 쓰지 않는다.
 - 매달 선물 세트(2026-11 단풍, 2027-03~10 봄 벚꽃·봄 소풍·어린이날·장마·여름 바다·수박·추석·핼러윈) 그림은 앱에 미리 실리고, 보여줄지는 서버가 그 달 1일 0시(KST)에 정한다.
 
 ## 그리기 (`dog_sprite.dart`, `wardrobe_art.dart`)
-원본 강아지 → 입은 아이템의 `cut`을 모두 지움(`BlendMode.dstOut`) → 발 → 머리 털 고리 → 몸 → 머리 → 모든 `over` 털. `FilterQuality.none`, 원본과 같은 contain 맞춤. 그림이 다 풀리기 전에는 원본 강아지만 보인다.
+원본 강아지 → 입은 아이템의 `cut`을 모두 지움(`BlendMode.dstOut`) → 발 → 머리 털 고리 → 몸 → 머리 → 모든 `over` 털. 고른 색은 강아지의 원래 캔버스에 먼저 복원한 뒤 다른 레이어와 똑같이 `FilterQuality.none`으로 contain 맞춤한다. 잘라낸 부분만 따로 축소하면 픽셀 경계에서 반올림이 달라진다. 그림이 다 풀리기 전에는 같은 강아지의 직전 착장을 유지하고, 첫 로드라면 원본 강아지를 보여 준다.
 
 ## 효과 (`set_effect.dart`)
 `presets.json`의 falling / rising / burst / sparkle을 768×512, 48프레임 12fps로 그린다. 기기 '동작 줄이기'면 불꽃 없는 정지 프레임, 화면이 가려지면(TickerMode) 멈춘다. 상점 카드는 정지 프레임만.

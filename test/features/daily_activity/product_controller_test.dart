@@ -727,10 +727,10 @@ void main() {
     await controller.wardrobeAction(
       const WardrobeAction(WardrobeActionKind.wearItem, 'padding', 'tomato'),
     );
-    expect(
-      controller.wornLook('maltese')!.layers,
-      contains('assets/wardrobe/items/padding/tomato/maltese.webp'),
-    );
+    const sheet = 'assets/wardrobe/colours/padding.maltese.webp';
+    final worn = controller.wornLook('maltese')!;
+    expect(worn.layers, contains(sheet));
+    expect(worn.sheetColours[sheet], 'tomato');
     await controller.wardrobeAction(
       const WardrobeAction(WardrobeActionKind.takeOffSlot, 'torso'),
     );
@@ -891,10 +891,10 @@ void main() {
     expect(controller.today, isNotNull);
     expect(controller.wallet!.balance, 42);
     expect(controller.store!.equippedTheme, 'sunny');
-    expect(
-      controller.wornLook('maltese')!.layers,
-      contains('assets/wardrobe/items/padding/pine/maltese.webp'),
-    );
+    const sheet = 'assets/wardrobe/colours/padding.maltese.webp';
+    final worn = controller.wornLook('maltese')!;
+    expect(worn.layers, contains(sheet));
+    expect(worn.sheetColours[sheet], 'pine');
     expect(controller.streak, isNotNull);
   });
 

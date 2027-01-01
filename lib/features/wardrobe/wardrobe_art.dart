@@ -214,6 +214,7 @@ class DogLook {
     required this.base,
     this.cuts = const [],
     this.layers = const [],
+    this.sheetColours = const {},
     this.effect,
     this.setName,
   });
@@ -221,6 +222,9 @@ class DogLook {
   final String base;
   final List<String> cuts;
   final List<String> layers;
+
+  /// The chosen column of each packed layer. Masks and fur are whole images.
+  final Map<String, String> sheetColours;
 
   /// Effect preset of a complete set, else null.
   final String? effect;
@@ -230,13 +234,19 @@ class DogLook {
 
   bool get plain => cuts.isEmpty && layers.isEmpty;
 
-  /// Same pictures, also used as the cache key of the composed image.
-  String get key => [base, ...cuts, '|', ...layers].join(',');
+  /// Changing only the colour reuses the image but must repaint the outfit.
+  String get key => [
+    base,
+    ...cuts,
+    '|',
+    for (final path in layers) '$path:${sheetColours[path] ?? ''}',
+  ].join(',');
 
   DogLook withSet({String? effect, String? setName}) => DogLook(
     base: base,
     cuts: cuts,
     layers: layers,
+    sheetColours: sheetColours,
     effect: effect,
     setName: setName,
   );
@@ -275,8 +285,19 @@ DogLook lookFor(String breed, Iterable<Worn> worn) {
   final cuts = <String>[];
   final layers = <String>[];
   final overs = <String>[];
+  final sheetColours = <String, String>{};
   String picture(Worn w, String part) =>
       'assets/wardrobe/items/${w.itemId}/$part/$breed.webp';
+  void addColour(Worn w) {
+    if (itemArt[w.itemId]!.colours.length == 1) {
+      layers.add(picture(w, w.colourId));
+      return;
+    }
+    final sheet = 'assets/wardrobe/colours/${w.itemId}.$breed.webp';
+    layers.add(sheet);
+    sheetColours[sheet] = w.colourId;
+  }
+
   for (final slot in slotOrder) {
     final w = bySlot[slot];
     if (w == null) continue;
@@ -285,19 +306,16 @@ DogLook lookFor(String breed, Iterable<Worn> worn) {
     if (art.over) overs.add(picture(w, 'over'));
   }
   final head = bySlot['head'];
-  if (bySlot['feet'] case final w?) {
-    layers.add(picture(w, w.colourId));
-  }
+  if (bySlot['feet'] case final w?) addColour(w);
   if (head != null && itemArt[head.itemId]!.fur) {
     layers.add(picture(head, 'fur'));
   }
-  if (bySlot['torso'] case final w?) {
-    layers.add(picture(w, w.colourId));
-  }
-  if (head != null) layers.add(picture(head, head.colourId));
+  if (bySlot['torso'] case final w?) addColour(w);
+  if (head != null) addColour(head);
   return DogLook(
     base: dogAsset(breed),
     cuts: cuts,
     layers: [...layers, ...overs],
+    sheetColours: sheetColours,
   );
 }
