@@ -163,12 +163,12 @@ class _BillingScreenState extends State<BillingScreen> {
     BillingPhase.loading => '상품과 구매 상태를 확인하고 있어요',
     BillingPhase.purchasing => '스토어에서 구매를 진행해 주세요',
     BillingPhase.pending => '스토어 결제 승인을 기다리고 있어요',
-    BillingPhase.verifying => '서버에서 구매를 확인하고 있어요',
+    BillingPhase.verifying => '구매를 확인하고 있어요',
     BillingPhase.canceled => '구매를 취소했어요',
     BillingPhase.retry => '구매 확인을 다시 진행해 주세요',
     BillingPhase.unavailable => '지금은 스토어 구매를 이용할 수 없어요',
     BillingPhase.ready =>
-      c.entitlement?.active == true ? '서버에서 유효한 구매를 확인했어요' : '현재 유효한 구매가 없어요',
+      c.entitlement?.active == true ? '유효한 구매를 확인했어요' : '현재 유효한 구매가 없어요',
   };
 
   String _error(String code) => switch (code) {

@@ -7,6 +7,7 @@ import '../../app/duo_rail.dart';
 import '../first_meeting/domain/dog_catalog.dart';
 import '../first_meeting/meeting_theme.dart';
 import '../first_meeting/onboarding_widgets.dart' show wrapByWords;
+import '../first_meeting/particles.dart';
 import '../records/product_page.dart';
 import '../records/status_widgets.dart';
 import 'dog_sprite.dart';
@@ -163,7 +164,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
         setState(() {
           store = value;
           busy = false;
-          actionError = '응답을 받지 못해 서버의 현재 상태를 다시 불러왔어요.';
+          actionError = '처리됐는지 바로 알 수 없어 지금 상태를 다시 불러왔어요.';
         });
       } on Exception {
         if (!mounted) return;
@@ -274,7 +275,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
       if (slot != null) worn[slot] = Worn(id, colour);
     }
     final ok = await confirmSpend(
-      title: '${set.name}(${s.colourName(colour)})를 살까요?',
+      title: '${withEul(set.name)} ${withRo(s.colourName(colour))} 살까요?',
       note: c.missingParts < set.itemIds.length + 1
           ? '이미 가진 것은 빼고 계산했어요. 산 뒤 \'세트로 입히기\'로 한 번에 입혀요.'
           : '산 아이템은 따로따로 입고 벗을 수 있어요.',
@@ -290,7 +291,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     final s = store!;
     final worn = Map.of(wornNow(s))..[item.slot] = Worn(item.itemId, colour);
     final ok = await confirmSpend(
-      title: '${item.name}(${s.colourName(colour)})을 살까요?',
+      title: '${withEul(item.name)} ${withRo(s.colourName(colour))} 살까요?',
       note: '다른 색은 따로 사요. 산 뒤 언제든 입히고 벗길 수 있어요.',
       price: item.price,
       thumbnail: dogOn(s.equippedBackground, worn),
@@ -581,7 +582,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
           '고르면 효과가 나와요.';
     } else {
       final names = missingItems.map((id) => s.item(id)!.name).join(', ');
-      detail = '$names을(를) $colour(으)로 입으면 세트가 완성돼요.';
+      detail = '${withEul(names)} ${withRo(colour)} 입으면 세트가 완성돼요.';
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s3),
