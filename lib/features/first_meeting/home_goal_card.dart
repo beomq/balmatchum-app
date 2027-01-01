@@ -102,6 +102,9 @@ enum HomeReward {
 
   /// The server settled today with points granted.
   claimed,
+
+  /// Today's record was deleted; the server gives nothing more for it.
+  deleted,
 }
 
 HomeReward homeReward(ProductController? product, String today) {
@@ -116,6 +119,7 @@ HomeReward homeReward(ProductController? product, String today) {
   } on FormatException {
     return HomeReward.open;
   }
+  if (day.isDeleted) return HomeReward.deleted;
   if (day.rewardStatus == DayRewardStatus.pending) return HomeReward.checking;
   // A settled day without a grant is not "received" (guide 5.1).
   if (day.rewardStatus == DayRewardStatus.paid && day.grantedPoints > 0) {
@@ -209,6 +213,11 @@ class HomeGoalCard extends StatelessWidget {
         key: ValueKey('home_reward'),
         onPressed: null,
         child: Text('포인트 확인 중'),
+      ),
+      HomeReward.deleted => const FilledButton(
+        key: ValueKey('home_reward'),
+        onPressed: null,
+        child: Text('오늘 기록을 삭제했어요'),
       ),
       // A failed read leads with its retry; the point action steps down.
       // Pen `Points Button Content`: the 20 pt points icon, 8 pt, the label.
