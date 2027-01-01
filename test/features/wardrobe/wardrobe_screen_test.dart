@@ -211,6 +211,39 @@ void main() {
     subscribed = 0;
   });
 
+  testWidgets('each remove button names the item it takes off', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      screen(
+        load: () async => snap(
+          beanieOwned: ['plum'],
+          paddingOwned: ['tomato'],
+          bootiesOwned: ['tomato'],
+          equipped: [
+            worn('head', 'beanie', 'plum'),
+            worn('torso', 'padding', 'tomato'),
+            worn('feet', 'booties', 'tomato'),
+          ],
+        ),
+      ),
+    );
+    await settle(tester);
+
+    final controls = tester.semantics.simulatedAccessibilityTraversal();
+    expect(
+      controls.map((node) => node.getSemanticsData().tooltip),
+      containsAllInOrder(['방울 비니 벗기기', '패딩 벗기기', '부티 벗기기']),
+    );
+    await tester.tap(find.byTooltip('패딩 벗기기'));
+    await settle(tester);
+    expect(actions, [
+      const WardrobeAction(WardrobeActionKind.takeOffSlot, 'torso'),
+    ]);
+  });
+
   testWidgets('set card shows the band and the 20% set price', (tester) async {
     await tester.pumpWidget(screen());
     await settle(tester);

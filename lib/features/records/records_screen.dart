@@ -361,7 +361,7 @@ class _CalendarPanel extends StatelessWidget {
       side: BorderSide(color: MeetingColors.line),
     ),
     child: Padding(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.s1,
@@ -471,10 +471,7 @@ class _MonthGrid extends StatelessWidget {
         ),
         for (var i = 0; i < cells.length; i += 7)
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.s1,
-              vertical: 2,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: Space.s1),
             child: Row(
               children: [
                 for (var c = i; c < i + 7; c++)
@@ -552,8 +549,9 @@ class RecordDayCell extends StatelessWidget {
 
   static const circle = 36.0;
 
-  /// The tap target, which also holds the selection ring.
-  static const target = 44.0;
+  /// The whole row is tappable, including the gap around the selection ring.
+  static const target = kMinInteractiveDimension;
+  static const _ring = 44.0;
 
   @override
   Widget build(BuildContext context) {
@@ -577,6 +575,7 @@ class RecordDayCell extends StatelessWidget {
       label: semanticsLabel,
       button: true,
       selected: selected,
+      onTap: onTap,
       excludeSemantics: true,
       child: InkResponse(
         key: ValueKey('records_day_${date.day}'),
@@ -589,8 +588,8 @@ class RecordDayCell extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Container(
-                width: target,
-                height: target,
+                width: _ring,
+                height: _ring,
                 alignment: Alignment.center,
                 decoration: selected
                     ? BoxDecoration(

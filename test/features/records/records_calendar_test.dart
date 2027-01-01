@@ -137,6 +137,22 @@ void main() {
     expect(find.byKey(const ValueKey('records_card_progress')), findsNothing);
   });
 
+  testWidgets('activating a date by its spoken name selects that day', (
+    tester,
+  ) async {
+    final opened = <DateTime>[];
+    await tester.pumpWidget(host(calendar(onOpenDay: opened.add)));
+    await tester.pumpAndSettle();
+
+    tester.semantics.tap(find.semantics.byLabel(RegExp(r'^1월 4일,')));
+    await tester.pumpAndSettle();
+
+    expect(cell(tester, 4).selected, isTrue);
+    expect(cell(tester, 15).selected, isFalse);
+    expect(richText(tester, 'records_card_steps'), contains('4,200'));
+    expect(opened, isEmpty);
+  });
+
   testWidgets('a tap moves the selection and the card, nothing opens', (
     tester,
   ) async {
