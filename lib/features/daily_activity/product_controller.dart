@@ -76,6 +76,15 @@ class ProductController extends ChangeNotifier {
   });
   String? error;
   api.DailyRecord? today;
+
+  /// Whether today still holds points to receive. Unread counts as none.
+  bool get pointsLeftToday {
+    final day = today;
+    return day != null &&
+        day.date == ProductRepository.dateKey(ProductRepository.today) &&
+        ((day.claimablePoints ?? 0) > 0 || (day.adClaimablePoints ?? 0) > 0);
+  }
+
   int _walletRead = 0;
   int _walletApplied = -1; // The preloaded home is request zero.
   api.WalletView? _wallet;

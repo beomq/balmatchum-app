@@ -39,6 +39,7 @@ class WardrobeScreen extends StatefulWidget {
     required this.onHome,
     this.onSubscribe,
     this.cachedStore,
+    this.pointsLeftToday,
     super.key,
   });
 
@@ -56,6 +57,10 @@ class WardrobeScreen extends StatefulWidget {
 
   /// The last known wardrobe, shown while [loadWardrobe] runs.
   final api.WardrobeStore? cachedStore;
+
+  /// Whether the home still has points to receive today. Without them the way
+  /// home promises none.
+  final bool Function()? pointsLeftToday;
 
   @override
   State<WardrobeScreen> createState() => _WardrobeScreenState();
@@ -179,6 +184,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
   String get breed => widget.dog.id;
 
+  String get earnLabel =>
+      widget.pointsLeftToday?.call() ?? false ? '홈에서 걸음 포인트 받기' : '홈으로 가기';
+
   /// Subscribing happens on another page; on return the membership and any
   /// gift are read again from the server.
   Future<void> subscribe() async {
@@ -238,6 +246,8 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
           price: price,
           balance: store?.balance,
           thumbnail: thumbnail,
+          onEarn: widget.onHome,
+          earnLabel: earnLabel,
         ),
       ) ==
       true;
@@ -405,7 +415,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                                         'wardrobe_earn_points',
                                       ),
                                       onPressed: widget.onHome,
-                                      child: const Text('홈에서 걸음 포인트 받기'),
+                                      child: Text(earnLabel),
                                     ),
                                   ),
                               ],
@@ -1436,6 +1446,8 @@ class _SpendDialog extends StatelessWidget {
     required this.price,
     required this.balance,
     required this.thumbnail,
+    required this.onEarn,
+    required this.earnLabel,
   });
 
   final String title;
@@ -1447,12 +1459,17 @@ class _SpendDialog extends StatelessWidget {
   final int? balance;
   final Widget thumbnail;
 
+  /// Leads to today's points, offered instead of buying while points are short.
+  final VoidCallback onEarn;
+  final String earnLabel;
+
   static const _unknown = '보유 포인트를 아직 확인하지 못했어요. 부족하면 사지 않고 알려 드려요.';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).dialogTheme;
     final points = balance;
+    final short = points != null && points < price;
     final amount = meetingType(15, 20, FontWeight.w700, MeetingColors.muted);
     Text centered(String text, Key key, TextStyle? style) => Text(
       wrapByWords(text),
@@ -1506,9 +1523,10 @@ class _SpendDialog extends StatelessWidget {
                 Center(
                   child: Semantics(
                     container: true,
-                    label:
-                        '구매 전 ${formatCount(points)}P, '
-                        '구매 후 예상 ${formatCount(points - price)}P',
+                    label: short
+                        ? '보유 ${formatCount(points)}P'
+                        : '구매 전 ${formatCount(points)}P, '
+                              '구매 후 예상 ${formatCount(points - price)}P',
                     excludeSemantics: true,
                     child: Container(
                       key: const ValueKey('wardrobe_purchase_balance'),
@@ -1526,23 +1544,25 @@ class _SpendDialog extends StatelessWidget {
                         children: [
                           const PixelIcon('points', size: 20),
                           Text(
-                            '${formatCount(points)}P',
+                            '${short ? '보유 ' : ''}${formatCount(points)}P',
                             key: const ValueKey('wardrobe_purchase_before'),
                             style: amount,
                           ),
-                          Text('→', style: amount),
-                          Text(
-                            '${formatCount(points - price)}P',
-                            key: const ValueKey('wardrobe_purchase_after'),
-                            style: meetingType(15, 20, FontWeight.w800),
-                          ),
+                          if (!short) ...[
+                            Text('→', style: amount),
+                            Text(
+                              '${formatCount(points - price)}P',
+                              key: const ValueKey('wardrobe_purchase_after'),
+                              style: meetingType(15, 20, FontWeight.w800),
+                            ),
+                          ],
                         ],
                       ),
                     ),
                   ),
                 ),
               centered(
-                note,
+                short ? '포인트가 ${formatCount(price - points)}P 부족해요.' : note,
                 const ValueKey('wardrobe_purchase_note'),
                 theme.contentTextStyle,
               ),
@@ -1553,12 +1573,21 @@ class _SpendDialog extends StatelessWidget {
                   spacing: Space.s2,
                   children: [
                     FilledButton(
-                      key: const ValueKey('wardrobe_purchase_confirm'),
+                      key: ValueKey(
+                        short
+                            ? 'wardrobe_purchase_earn'
+                            : 'wardrobe_purchase_confirm',
+                      ),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text('${formatCount(price)}P로 사기'),
+                      onPressed: () {
+                        Navigator.pop(context, !short);
+                        if (short) onEarn();
+                      },
+                      child: Text(
+                        short ? earnLabel : '${formatCount(price)}P로 사기',
+                      ),
                     ),
                     OutlinedButton(
                       key: const ValueKey('wardrobe_purchase_cancel'),
