@@ -486,6 +486,27 @@ class FirstMeetingController extends ChangeNotifier {
   }
 
   Future<void> _sendMutation() async {
+    final ProfileView? latest;
+    try {
+      latest = await _submitAndReadProfile();
+    } on ProfileException {
+      rethrow;
+    } on Exception {
+      // The server may have saved the profile. Keep the original request.
+      if (!_disposed) profileError = 'saveUnconfirmed';
+      return;
+    }
+    if (_disposed) return;
+    if (latest == null) {
+      profileError = 'saveUnconfirmed';
+      return;
+    }
+    _applyProfile(latest);
+    _pendingMutation = null;
+    await _save(_state);
+  }
+
+  Future<ProfileView?> _submitAndReadProfile() async {
     final pending = _pendingMutation!;
     final payload = pending['payload'] as Map<String, dynamic>;
     final id = pending['requestId'] as String;
@@ -512,15 +533,9 @@ class FirstMeetingController extends ChangeNotifier {
       ),
       _ => throw const FormatException('Unknown profile mutation'),
     };
-    if (response.revision < 1) throw StateError('Invalid server revision');
-    if (_disposed) return;
+    if (_disposed || response.revision < 1) return null;
     // Replayed responses may be older than the current server revision.
-    final latest = await repository.getProfile();
-    if (_disposed) return;
-    if (latest == null) throw StateError('Saved profile missing from server');
-    _applyProfile(latest);
-    _pendingMutation = null;
-    await _save(_state);
+    return repository.getProfile();
   }
 
   Future<void> back() => _run(() async {
