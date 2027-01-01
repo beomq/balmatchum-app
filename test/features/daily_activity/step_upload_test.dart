@@ -497,6 +497,30 @@ void main() {
       });
     }
 
+    test('a day the server never takes does not block the next one', () async {
+      await _rig((rig) async {
+        rig.refusedDate = '2026-10-10';
+        final pending = DailyStepInput(
+          date: '2026-10-10',
+          streamGeneration: 1,
+          revision: 1,
+          windowStart: DateTime.utc(2026, 10, 9, 15),
+          windowEnd: DateTime.utc(2026, 10, 10, 15),
+          observedAt: DateTime.utc(2026, 10, 10, 1),
+          total: 4000,
+          availability: 'confirmed',
+        );
+        await rig.writeState({
+          'generation': 1,
+          'revision': 1,
+          'pending': pending.toJson(),
+        });
+        await rig.upload.submit(_observation(), knownDay: _day());
+        expect(rig.accepted.single.date, '2026-10-19');
+        expect(rig.state['pending'], isNull);
+      });
+    });
+
     test('two uploads share one client', () async {
       await _rig((rig) async {
         await rig.writeState({'generation': 1, 'revision': 0});
@@ -563,6 +587,7 @@ class _Rig {
   String? _refusal;
   int? registeredOver;
   int? storedSteps = 5000;
+  String? refusedDate;
   final accepted = <DailyStepInput>[];
 
   /// Refuses this phone's earlier streams with [code], like the server.
@@ -610,12 +635,16 @@ Future<void> _rig(Future<void> Function(_Rig rig) body) =>
             final input = DailyStepInput.fromJson(
               (jsonDecode(body) as Map)['input'] as Map<String, dynamic>,
             );
-            if (rig._refusal case final code?
-                when input.streamGeneration < rig.generation) {
+            final refusal = input.date == rig.refusedDate
+                ? 'invalidSnapshot'
+                : input.streamGeneration < rig.generation
+                ? rig._refusal
+                : null;
+            if (refusal != null) {
               request.response.statusCode = HttpStatus.badRequest;
               request.response.write(
                 rig.client.serializationManager.encodeWithType(
-                  ProductException(code: code),
+                  ProductException(code: refusal),
                 ),
               );
             } else {

@@ -154,7 +154,9 @@ class StepUpload {
         try {
           await send(() => upload.product.submitSteps(pending));
         } on ProductException catch (error) {
-          if (error.code != 'dayDeleted') rethrow;
+          // Neither a deleted day nor one outside the server's dates is ever
+          // taken; kept, it would stop every later day too.
+          if (!{'dayDeleted', 'invalidSnapshot'}.contains(error.code)) rethrow;
         }
       }
       state.remove('pending');
