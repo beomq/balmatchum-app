@@ -167,6 +167,7 @@ Widget screen({
   Key? key,
   Future<void> Function()? subscribe,
   ThemeData? theme,
+  VoidCallback? home,
 }) => MaterialApp(
   theme: theme,
   home: WardrobeScreen(
@@ -181,7 +182,7 @@ Widget screen({
         },
     onSubscribe: subscribe ?? () async => subscribed++,
     onBack: () {},
-    onHome: () {},
+    onHome: home ?? () {},
   ),
 );
 
@@ -549,6 +550,49 @@ void main() {
     expect(actions, [
       const WardrobeAction(WardrobeActionKind.buyItem, 'beanie', 'tomato'),
     ]);
+  });
+
+  testWidgets('a purchase the points do not cover leads home instead', (
+    tester,
+  ) async {
+    var home = 0;
+    await tester.pumpWidget(
+      screen(load: () async => snap(balance: 439), home: () => home++),
+    );
+    await settle(tester);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('wardrobe_set_action_winter')),
+    );
+
+    expect(
+      find.byKey(const ValueKey('wardrobe_purchase_confirm')),
+      findsNothing,
+    );
+    expect(find.textContaining('-1P'), findsNothing);
+    expect(find.text(wrapByWords('포인트가 1P 부족해요.')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('wardrobe_purchase_earn')));
+    await settle(tester);
+    expect(home, 1);
+    expect(actions, isEmpty);
+  });
+
+  testWidgets('points that just cover the price still buy', (tester) async {
+    await tester.pumpWidget(screen(load: () async => snap(balance: 440)));
+    await settle(tester);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('wardrobe_set_action_winter')),
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('wardrobe_purchase_after')))
+          .data,
+      '0P',
+    );
+    await tester.tap(find.byKey(const ValueKey('wardrobe_purchase_confirm')));
+    await settle(tester);
+    expect(actions, hasLength(1));
   });
 
   testWidgets('a refused purchase for points says so and offers a way home', (
