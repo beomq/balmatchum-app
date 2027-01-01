@@ -27,7 +27,7 @@ class PlatformPhotoAdapter implements PhotoAdapter {
     } on PlatformException catch (error) {
       throw PhotoFailure(
         error.code.contains('denied') || error.code.contains('restricted')
-            ? '사진 또는 카메라 권한이 필요해요. OS 설정에서 권한을 확인한 뒤 다시 시도해 주세요.'
+            ? '사진 또는 카메라 권한이 필요해요. 설정 앱에서 권한을 확인한 뒤 다시 시도해 주세요.'
             : '사진을 불러오지 못했어요. 카메라와 사진 접근 상태를 확인해 주세요.',
       );
     }
@@ -51,7 +51,7 @@ class PlatformPhotoAdapter implements PhotoAdapter {
     try {
       if (!await Gal.requestAccess()) {
         throw const PhotoFailure(
-          '저장 권한이 없어요. OS 설정에서 사진 저장 권한을 확인하고 다시 시도해 주세요.',
+          '저장 권한이 없어요. 설정 앱에서 사진 저장 권한을 확인하고 다시 시도해 주세요.',
         );
       }
       await Gal.putImageBytes(
@@ -61,9 +61,9 @@ class PlatformPhotoAdapter implements PhotoAdapter {
     } on GalException catch (error) {
       throw PhotoFailure(switch (error.type) {
         GalExceptionType.accessDenied =>
-          '저장 권한이 없어요. OS 설정에서 사진 저장 권한을 확인해 주세요.',
+          '저장 권한이 없어요. 설정 앱에서 사진 저장 권한을 확인해 주세요.',
         GalExceptionType.notEnoughSpace => '저장 공간이 부족해요. 공간을 확보하고 다시 시도해 주세요.',
-        GalExceptionType.notSupportedFormat => '이 기기에서 PNG 저장을 지원하지 않아요.',
+        GalExceptionType.notSupportedFormat => '이 기기에는 사진을 저장할 수 없어요.',
         GalExceptionType.unexpected => '사진을 저장하지 못했어요. 편집은 그대로예요.',
       });
     }

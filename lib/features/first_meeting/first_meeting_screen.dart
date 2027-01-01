@@ -145,7 +145,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
       setState(() {});
       enterHome();
     } on Exception {
-      if (mounted) setState(() => loadError = '체험 기록을 읽지 못했습니다. 다시 시도해 주세요.');
+      if (mounted) setState(() => loadError = '체험 기록을 읽지 못했어요. 다시 시도해 주세요.');
     }
   }
 
@@ -224,7 +224,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Dev 체험을 초기화할까요?'),
-        content: const Text('이 기기의 체험 친구와 입력만 삭제합니다. 실제 계정 데이터는 변경하지 않습니다.'),
+        content: const Text('이 기기의 체험 친구와 입력만 삭제해요. 실제 계정 데이터는 변경하지 않아요.'),
         actionsOverflowButtonSpacing: 8,
         actions: [
           OutlinedButton(
@@ -252,7 +252,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
       // An account build lands here only before today's record is loaded.
       content: Text(
         controller?.profileRepository == null
-            ? '이번 Dev 체험 범위에 포함되지 않은 기능입니다.'
+            ? '이번 Dev 체험 범위에 포함되지 않은 기능이에요.'
             : '기록을 불러오지 못했어요. 연결 상태를 확인해 주세요.',
       ),
       actions: [
@@ -453,7 +453,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
                 child: const Text('저장 결과 확인 · 재시도'),
               ),
             if (c.profileError != null) ...[
-              MeetingNotice('서버 프로필 확인', switch (c.profileError) {
+              MeetingNotice('프로필을 확인해 주세요', switch (c.profileError) {
                 'staleRevision' => '다른 기기에서 변경되었어요. 최신 정보를 확인하고 다시 시도해 주세요.',
                 'readFailed' => '프로필을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
                 'saveUnconfirmed' =>
@@ -463,17 +463,16 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
               if (!c.isRestored)
                 OutlinedButton(
                   onPressed: c.isBusy ? null : () => retryLoad(c),
-                  child: const Text('프로필 다시 읽기'),
+                  child: const Text('프로필 다시 불러오기'),
                 )
               else if (c.hasPendingMutation)
                 const SizedBox(height: 16),
             ],
             if (c.error != null) ...[
               MeetingNotice('저장 상태를 확인해 주세요', switch (c.error!) {
-                FirstMeetingError.corruption =>
-                  '체험 기록이 손상되었습니다. 자동으로 덮어쓰지 않았습니다.',
+                FirstMeetingError.corruption => '체험 기록이 손상됐어요. 자동으로 덮어쓰지 않았어요.',
                 FirstMeetingError.storage =>
-                  '기기에 저장하지 못했습니다. 입력을 유지했으니 다시 시도해 주세요.',
+                  '기기에 저장하지 못했어요. 입력을 유지했으니 다시 시도해 주세요.',
                 FirstMeetingError.validation =>
                   '이름·성별과 ${formatCount(FirstMeetingController.minGoal)}~'
                       '${formatCount(FirstMeetingController.maxGoal)}걸음 '
@@ -540,7 +539,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
           const MeetingHeading('어떤 친구를 만날까요?', '직접 고르거나 세 가지 질문으로 추천받을 수 있어요.'),
           MeetingChoice(
             title: '30종에서 직접 고르기',
-            description: '8개 그룹의 모든 품종을 살펴봅니다.',
+            description: '8개 그룹의 모든 품종을 살펴봐요.',
             icon: 'assets/first_meeting/icons/breed.png',
             onTap: enabled
                 ? () => c.chooseMethod(FirstMeetingMethod.catalog)
@@ -548,7 +547,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
           ),
           MeetingChoice(
             title: '성향으로 추천받기',
-            description: '2지선다 3문항으로 한 그룹을 찾습니다.',
+            description: '2지선다 3문항으로 한 그룹을 찾아요.',
             icon: 'assets/first_meeting/icons/survey.png',
             color: const Color(0xFFE8EFE5),
             onTap: enabled
@@ -637,7 +636,7 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
           const SizedBox(height: 18),
           const MeetingNotice(
             '최종 선택 안내',
-            '완료 뒤에는 품종을 바꿀 수 없습니다.',
+            '완료 뒤에는 품종을 바꿀 수 없어요.',
             warning: true,
           ),
           const SizedBox(height: 18),

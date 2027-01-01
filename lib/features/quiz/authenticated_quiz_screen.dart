@@ -268,7 +268,7 @@ class _AuthenticatedQuizScreenState extends State<AuthenticatedQuizScreen> {
       // so and offers its retry.
       if (premiumError != null && !checking) ...[
         Text(
-          '유료 혜택을 확인하지 못했어요.',
+          '광고 없이 풀 수 있는지 확인하지 못했어요.',
           key: const ValueKey('quiz_premium_status'),
           textAlign: TextAlign.center,
           style: text.bodySmall,
@@ -309,7 +309,7 @@ class _AuthenticatedQuizScreenState extends State<AuthenticatedQuizScreen> {
           'premiumAvailable' => [
             _quiet(
               const ValueKey('quiz_premium_unlock'),
-              '유료 혜택으로 한 문제 더',
+              '광고 없이 한 문제 더',
               open && controller.premiumReady
                   ? controller.unlockExtraWithPremium
                   : null,

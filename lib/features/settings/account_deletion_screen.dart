@@ -74,7 +74,7 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
       key: const ValueKey('account_deletion_confirm'),
       style: FilledButton.styleFrom(backgroundColor: MeetingColors.error),
       onPressed: deleting ? null : delete,
-      child: const Text('계정 영구 삭제'),
+      child: const Text('계정 탈퇴'),
     ),
     busy: deleting,
     onBack: widget.onBack,

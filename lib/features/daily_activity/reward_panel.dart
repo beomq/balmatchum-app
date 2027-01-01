@@ -169,7 +169,7 @@ class _RewardPanelState extends State<RewardPanel> {
         setState(() {
           // A reload failing after a good observation keeps its own retry.
           premiumFailed = !observed;
-          notice = '유료 혜택을 확인하지 못했어요. 다시 확인해 주세요.';
+          notice = '광고 없이 받을 수 있는지 확인하지 못했어요. 다시 확인해 주세요.';
         });
       }
     } finally {
@@ -217,13 +217,13 @@ class _RewardPanelState extends State<RewardPanel> {
         verifiedIntent = null;
         needsReload = true;
         notice = switch (e.code) {
-          'adRequired' => '무료 유예가 끝났어요. 남은 포인트는 광고 확인 후 받을 수 있어요.',
-          'legacyPolicyExcluded' => '이 기록은 이전 테스트 정책으로 운영 보상 대상이 아니에요.',
+          'adRequired' => '무료로 받을 수 있는 기간이 지났어요. 남은 포인트는 광고를 보면 받을 수 있어요.',
+          'legacyPolicyExcluded' => '포인트를 받을 수 없는 예전 기록이에요.',
           'staleProjection' => '기록이 변경됐어요. 최신 금액을 확인하고 다시 선택해 주세요.',
           'nothingToClaim' => '현재 추가로 받을 포인트가 없어요.',
-          'dayDeleted' => '삭제된 기록의 미수령 포인트는 받을 수 없어요.',
+          'dayDeleted' => '삭제된 기록에서 받지 않은 포인트는 받을 수 없어요.',
           'futureDate' => '미래 날짜의 포인트는 받을 수 없어요.',
-          _ => '수령할 수 없는 상태예요. 최신 기록을 확인해 주세요.',
+          _ => '지금은 받을 수 없어요. 최신 기록을 확인해 주세요.',
         };
       });
       try {
@@ -235,16 +235,16 @@ class _RewardPanelState extends State<RewardPanel> {
       if (active) {
         setState(
           () => notice = widget.controller.hasPendingClaim
-              ? '구매 확인을 완료하지 못했어요. 같은 요청으로 다시 확인해 주세요.'
+              ? '구매 확인을 완료하지 못했어요. 결과 다시 확인을 눌러 주세요.'
               : e.code == 'entitlementInactive'
-              ? '현재 유효한 구매가 없어요. 무료 또는 광고 수령을 선택할 수 있어요.'
-              : '구매 확인을 완료하지 못했어요. 유료 혜택을 다시 확인해 주세요.',
+              ? '현재 유효한 구매가 없어요. 무료로 받거나 광고를 보고 받을 수 있어요.'
+              : '구매 확인을 완료하지 못했어요. 다시 확인해 주세요.',
         );
       }
     } catch (_) {
       // Keep the original date/revision/intent and request id after response loss.
       if (active) {
-        setState(() => notice = '수령 결과를 확인하지 못했어요. 같은 요청으로 다시 확인해 주세요.');
+        setState(() => notice = '포인트를 받았는지 확인하지 못했어요. 결과 다시 확인을 눌러 주세요.');
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -351,7 +351,7 @@ class _RewardPanelState extends State<RewardPanel> {
             Text(notice!, key: const ValueKey('reward_notice')),
           if (pending) ...[
             Text(
-              '미확정 수령 날짜 · ${ProductRepository.dateKey(controller.pendingClaimDate!)}',
+              '확인이 필요한 날짜 · ${ProductRepository.dateKey(controller.pendingClaimDate!)}',
             ),
             FilledButton(
               key: const ValueKey('reward_retry_claim'),
@@ -359,7 +359,7 @@ class _RewardPanelState extends State<RewardPanel> {
               onPressed: busy || controller.busy
                   ? null
                   : () => claim(replay: true),
-              child: const Text('같은 요청으로 결과 확인'),
+              child: const Text('결과 다시 확인'),
             ),
           ],
           if (busy) const Text('처리 중…', textAlign: TextAlign.center),
@@ -400,7 +400,7 @@ class _RewardPanelState extends State<RewardPanel> {
                 'premium',
                 key: const ValueKey('reward_premium_claim'),
                 onPressed: enabled ? () => claim(premium: true) : null,
-                label: '유료 혜택으로 ${adPoints}P 받기',
+                label: '광고 없이 ${adPoints}P 받기',
               ),
             action(
               'ad',
@@ -453,10 +453,10 @@ String _statusLine(RecordDay day) => switch (day.rewardStatus) {
   DayRewardStatus.claimable ||
   DayRewardStatus.adRequired ||
   DayRewardStatus.paid => '현재 추가로 받을 포인트가 없어요.',
-  DayRewardStatus.legacyPolicyExcluded => '이전 테스트 정책 기록으로 운영 보상 대상이 아니에요.',
+  DayRewardStatus.legacyPolicyExcluded => '포인트를 받을 수 없는 예전 기록이에요.',
   DayRewardStatus.futureDate => '미래 날짜의 기록이에요.',
-  DayRewardStatus.canceled => '삭제로 미수령 포인트가 취소됐어요.',
-  DayRewardStatus.expired => '무료 수령 기간이 지났어요.',
+  DayRewardStatus.canceled => '기록을 삭제해서 받지 않은 포인트가 취소됐어요.',
+  DayRewardStatus.expired => '무료로 받을 수 있는 기간이 지났어요.',
   DayRewardStatus.unconfigured => '포인트 정책이 아직 준비되지 않았어요.',
 };
 
@@ -465,13 +465,14 @@ String _statusLine(RecordDay day) => switch (day.rewardStatus) {
 List<String> rewardRules(RecordDay day) => [
   switch (day.rewardStatus) {
     DayRewardStatus.claimable =>
-      '무료 수령은 유예 중인 구간만 받을 수 있어요. 만료된 구간은 광고 대상으로 남아요.',
-    DayRewardStatus.adRequired => '무료 유예가 끝났어요. 미수령 포인트는 광고 확인 후 받을 수 있어요.',
+      '기간 안의 포인트는 무료로 받을 수 있어요. 기간이 지난 포인트는 광고를 보면 받을 수 있어요.',
+    DayRewardStatus.adRequired =>
+      '무료로 받을 수 있는 기간이 지났어요. 아직 받지 않은 포인트는 광고를 보면 받을 수 있어요.',
     _ => _statusLine(day),
   },
   if (_offersAd(day)) ...[
-    '광고 확인 시 미수령 전체 기본분의 총 2배 · ${formatCount(day.adClaimablePoints ?? 0)}P',
-    '광고를 끝까지 보면 서버에서 확인한 뒤 바로 받아요.',
+    '광고를 보면 아직 받지 않은 포인트를 2배로 받아요 · ${formatCount(day.adClaimablePoints ?? 0)}P',
+    '광고를 끝까지 보면 확인한 뒤 바로 받아요.',
   ],
 ];
 

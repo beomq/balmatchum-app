@@ -592,7 +592,7 @@ class PhotoScreenState extends State<PhotoScreen> {
                             child: const _Pill(
                               key: ValueKey('photo_saved_notice'),
                               color: ProductColors.photoSaved,
-                              label: '✓ 갤러리에 저장했어요',
+                              label: '✓ 앨범에 저장했어요',
                             ),
                           ),
                   ),

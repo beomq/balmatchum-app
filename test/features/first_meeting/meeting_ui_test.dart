@@ -181,12 +181,12 @@ void main() {
     );
     server.reading!.completeError(const SocketException('offline'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('기기에 저장하지 못했습니다'), findsNothing);
+    expect(find.textContaining('기기에 저장하지 못했어요'), findsNothing);
     expect(find.textContaining('인터넷 연결'), findsOneWidget);
     server
       ..reading = null
       ..current = view();
-    await tester.tap(find.text('프로필 다시 읽기'));
+    await tester.tap(find.text('프로필 다시 불러오기'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home_goal_ring')), findsOneWidget);
     expect(find.textContaining('인터넷 연결'), findsNothing);
@@ -219,7 +219,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('인터넷 연결'), findsOneWidget);
     server.reading = null; // No server profile yet, only the local draft.
-    await tester.tap(find.text('프로필 다시 읽기'));
+    await tester.tap(find.text('프로필 다시 불러오기'));
     await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('meeting_name'));
     expect(tester.widget<TextField>(field).controller!.text, '보리');
@@ -246,7 +246,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('카카오').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('기기에 저장하지 못했습니다'), findsOneWidget);
+    expect(find.textContaining('기기에 저장하지 못했어요'), findsOneWidget);
     expect(find.textContaining('인터넷 연결'), findsNothing);
   });
 

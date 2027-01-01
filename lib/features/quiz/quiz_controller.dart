@@ -212,7 +212,7 @@ class QuizController extends ChangeNotifier {
           needsRefresh = true;
         }
         notice = _ambiguous
-            ? '구매 확인을 완료하지 못했어요. 같은 요청으로 다시 확인해 주세요.'
+            ? '구매 확인을 완료하지 못했어요. 다시 시도해 주세요.'
             : '구매 확인을 완료하지 못했어요. 오늘 상태를 다시 조회해 주세요.';
       }
     } catch (_) {
@@ -220,7 +220,7 @@ class QuizController extends ChangeNotifier {
       if (isActive) {
         notice = pendingAnswer != null
             ? '답을 확인하지 못했어요. 다시 시도하면 고른 답 그대로 확인해요.'
-            : '결과를 확인하지 못했어요. 다시 시도하면 같은 요청으로 확인해요.';
+            : '결과를 확인하지 못했어요. 다시 시도하면 이어서 확인해요.';
       }
     } finally {
       busy = false;
@@ -301,7 +301,7 @@ String quizError(String code) => switch (code) {
   'quizClosed' => '날짜가 지나 제출이 닫힌 문제예요. 오늘 문제를 조회해 주세요.',
   'staleProjection' || 'staleQuestion' => '문제 상태가 바뀌었어요. 최신 문제를 조회해 주세요.',
   'alreadyAnswered' || 'dailyLimitReached' => '이미 처리된 문제예요. 최신 문제를 조회해 주세요.',
-  'intentNotVerified' => '서버에서 광고 시청이 아직 확인되지 않았어요.',
+  'intentNotVerified' => '광고 시청이 아직 확인되지 않았어요.',
   'targetMismatch' ||
   'intentNotFound' => '이 문제에 사용할 수 없는 광고예요. 최신 상태를 확인해 주세요.',
   'idempotencyConflict' => '기존 요청과 내용이 달라요. 최신 상태를 확인해 주세요.',

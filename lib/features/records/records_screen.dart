@@ -1512,7 +1512,7 @@ class _RewardBody extends StatelessWidget {
       DayRewardStatus.expired => '받을 수 있는 기간이 지났어요.',
       DayRewardStatus.adRequired => '광고 확인 후 남은 포인트를 받을 수 있어요.',
       DayRewardStatus.futureDate => '미래 날짜의 기록이에요.',
-      DayRewardStatus.legacyPolicyExcluded => '이전 테스트 정책 기록으로 운영 보상 대상이 아니에요.',
+      DayRewardStatus.legacyPolicyExcluded => '포인트를 받을 수 없는 예전 기록이에요.',
       DayRewardStatus.canceled => '삭제로 받지 않은 포인트가 취소됐어요.',
       DayRewardStatus.unconfigured => '포인트 정책이 아직 준비되지 않았어요.',
     };

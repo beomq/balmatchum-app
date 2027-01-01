@@ -1,4 +1,6 @@
 import 'package:balmatchum_app/features/first_meeting/domain/dog_catalog.dart';
+import 'package:balmatchum_app/features/first_meeting/onboarding_widgets.dart'
+    show wrapByWords;
 import 'package:balmatchum_app/features/wardrobe/wardrobe_models.dart';
 import 'package:balmatchum_app/features/wardrobe/wardrobe_screen.dart';
 import 'package:balmatchum_client/balmatchum_client.dart';
@@ -273,8 +275,10 @@ void main() {
       find.byKey(const ValueKey('wardrobe_set_action_winter')),
     );
     expect(
-      find.byKey(const ValueKey('wardrobe_purchase_title')),
-      findsOneWidget,
+      tester
+          .widget<Text>(find.byKey(const ValueKey('wardrobe_purchase_title')))
+          .data,
+      wrapByWords('겨울 세트를 소나무 초록으로 살까요?'),
     );
     expect(actions, isEmpty);
     await tester.tap(find.byKey(const ValueKey('wardrobe_purchase_confirm')));
@@ -377,6 +381,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('wardrobe_set_complete')), findsNothing);
       expect(find.text('겨울 세트까지 1개 남았어요.'), findsOneWidget);
+      expect(find.text('방울 비니를 토마토 레드로 입으면 세트가 완성돼요.'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('wardrobe_worn_off_head')),
         findsOneWidget,
