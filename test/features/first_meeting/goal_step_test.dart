@@ -268,6 +268,8 @@ void main() {
     await tester.pumpAndSettle();
     // The goal stays chosen and only the existing retry can resolve it.
     expect(c.hasPendingMutation, isTrue);
+    expect(c.error, isNull);
+    expect(c.profileError, isNotNull);
     expect(c.state.isComplete, isFalse);
     expect(shown(tester), formatCount(8000));
     expect(card(tester, 8000).selected, isTrue);
@@ -284,8 +286,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.ids, hasLength(2));
     expect(server.ids.toSet(), hasLength(1));
+    expect(c.profileError, isNull);
     expect(c.state.isComplete, isTrue);
     expect(c.state.goal, 8000);
+  });
+
+  test('a failed profile refresh after creation keeps the request', () async {
+    final server = Profiles();
+    final c = await atGoal(server: server);
+    addTearDown(c.dispose);
+    server.reading = Completer();
+    server.mutationStarted = Completer();
+    final pending = c.complete();
+    await server.mutationStarted!.future.timeout(const Duration(seconds: 5));
+    server.reading!.completeError(Exception('offline'));
+    await pending;
+    expect(c.error, isNull);
+    expect(c.profileError, isNotNull);
+    expect(c.hasPendingMutation, isTrue);
+    final id = server.ids.single;
+
+    server
+      ..reading = null
+      ..mutationStarted = null;
+    await c.retryMutation();
+    expect(server.ids, [id, id]);
+    expect(c.state.isComplete, isTrue);
+  });
+
+  test('a failed local save still stops creation before sending', () async {
+    final storage = MemoryStorage();
+    final server = Profiles();
+    final c = await atGoal(server: server, storage: storage);
+    addTearDown(c.dispose);
+    storage.fail = true;
+    await c.complete();
+    expect(c.error, FirstMeetingError.storage);
+    expect(c.profileError, isNull);
+    expect(server.ids, isEmpty);
   });
 
   testWidgets('back, return and restart keep the chosen goal', (tester) async {

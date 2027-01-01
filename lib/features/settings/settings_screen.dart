@@ -424,9 +424,13 @@ class _EditSheetState extends State<_EditSheet> {
               if (c.error != null || c.profileError != null) ...[
                 const SizedBox(height: Space.s3),
                 Text(
-                  c.profileError == 'staleRevision'
-                      ? '다른 기기에서 변경되었어요. 최신 정보를 확인하고 다시 저장해 주세요.'
-                      : '저장하지 못했어요. 입력 또는 연결 상태를 확인해 주세요.',
+                  switch (c.profileError) {
+                    'staleRevision' =>
+                      '다른 기기에서 변경되었어요. 최신 정보를 확인하고 다시 저장해 주세요.',
+                    'saveUnconfirmed' =>
+                      '저장 결과를 확인하지 못했어요.\n연결을 확인하고 다시 시도해 주세요.',
+                    _ => '저장하지 못했어요. 입력 또는 연결 상태를 확인해 주세요.',
+                  },
                   key: const ValueKey('settings_edit_error'),
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: MeetingColors.error),

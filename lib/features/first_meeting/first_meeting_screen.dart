@@ -456,13 +456,17 @@ class _FirstMeetingScreenState extends State<FirstMeetingScreen> {
               MeetingNotice('서버 프로필 확인', switch (c.profileError) {
                 'staleRevision' => '다른 기기에서 변경되었어요. 최신 정보를 확인하고 다시 시도해 주세요.',
                 'readFailed' => '프로필을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+                'saveUnconfirmed' =>
+                  '프로필 저장 결과를 확인하지 못했어요.\n연결을 확인하고 다시 시도해 주세요.',
                 _ => '프로필을 확인하지 못했어요. 다시 시도해 주세요.',
               }),
               if (!c.isRestored)
                 OutlinedButton(
                   onPressed: c.isBusy ? null : () => retryLoad(c),
                   child: const Text('프로필 다시 읽기'),
-                ),
+                )
+              else if (c.hasPendingMutation)
+                const SizedBox(height: 16),
             ],
             if (c.error != null) ...[
               MeetingNotice('저장 상태를 확인해 주세요', switch (c.error!) {
