@@ -214,10 +214,15 @@ class HomeGoalCard extends StatelessWidget {
         onPressed: null,
         child: Text('포인트 확인 중'),
       ),
-      HomeReward.deleted => const FilledButton(
-        key: ValueKey('home_reward'),
+      // The label is news, not a dimmed action, so it keeps readable contrast.
+      HomeReward.deleted => FilledButton(
+        key: const ValueKey('home_reward'),
         onPressed: null,
-        child: Text('오늘 기록을 삭제했어요'),
+        style: FilledButton.styleFrom(
+          disabledBackgroundColor: MeetingColors.pressed,
+          disabledForegroundColor: MeetingColors.muted,
+        ),
+        child: const Text('오늘 기록을 삭제했어요'),
       ),
       // A failed read leads with its retry; the point action steps down.
       // Pen `Points Button Content`: the 20 pt points icon, 8 pt, the label.
