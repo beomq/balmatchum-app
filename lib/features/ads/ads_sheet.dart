@@ -141,7 +141,7 @@ class _AdsSheetState extends State<AdsSheet> with WidgetsBindingObserver {
                 Text(
                   widget.autoContinue
                       ? '광고를 끝까지 보면 확인한 뒤 바로 적용돼요.'
-                      : '광고를 끝까지 보면 확인한 뒤 보상을 따로 받을 수 있습니다.',
+                      : '광고를 끝까지 보면 확인한 뒤 보상을 따로 받을 수 있어요.',
                 ),
                 const SizedBox(height: 20),
                 if (controller.busy) const LinearProgressIndicator(),
@@ -179,7 +179,7 @@ class _AdsSheetState extends State<AdsSheet> with WidgetsBindingObserver {
                       } catch (_) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('개인정보 옵션을 열지 못했습니다.')),
+                            const SnackBar(content: Text('개인정보 옵션을 열지 못했어요.')),
                           );
                         }
                       }
@@ -196,18 +196,18 @@ class _AdsSheetState extends State<AdsSheet> with WidgetsBindingObserver {
 }
 
 String _message(AdsStatus status) => switch (status) {
-  AdsStatus.idle => '광고를 끝까지 봤는지 확인합니다.',
-  AdsStatus.preparing => '광고 설정과 개인정보 동의를 확인하고 있습니다.',
-  AdsStatus.creating => '광고 볼 준비를 하고 있습니다.',
-  AdsStatus.loading => '광고를 불러오고 있습니다.',
-  AdsStatus.showing => '광고를 시청 중입니다.',
-  AdsStatus.checking => '광고 시청을 확인하고 있습니다.',
-  AdsStatus.missingConfiguration => '지금은 광고를 볼 수 없습니다. 나중에 다시 시도해 주세요.',
-  AdsStatus.consentRequired => '광고 요청을 위한 개인정보 동의가 필요합니다.',
-  AdsStatus.failed => '광고 확인을 마치지 못했습니다. 다시 시도해 주세요.',
-  AdsStatus.cancelled => '광고 보기가 취소되었습니다. 계정이 바뀌었다면 다시 열어 주세요.',
-  AdsStatus.pending => '광고 시청 확인이 아직 끝나지 않았습니다. 잠시 후 시청 확인하기를 눌러 주세요.',
-  AdsStatus.verified => '광고 시청을 확인했습니다. 보상은 아직 받지 않았습니다.',
-  AdsStatus.consumed => '이미 보상을 받는 데 쓴 광고입니다.',
-  AdsStatus.expired => '광고 시청을 확인할 수 있는 시간이 지났습니다. 닫고 다시 열어 주세요.',
+  AdsStatus.idle => '광고를 끝까지 봤는지 확인해요.',
+  AdsStatus.preparing => '광고 설정과 개인정보 동의를 확인하고 있어요.',
+  AdsStatus.creating => '광고 볼 준비를 하고 있어요.',
+  AdsStatus.loading => '광고를 불러오고 있어요.',
+  AdsStatus.showing => '광고를 시청 중이에요.',
+  AdsStatus.checking => '광고 시청을 확인하고 있어요.',
+  AdsStatus.missingConfiguration => '지금은 광고를 볼 수 없어요. 나중에 다시 시도해 주세요.',
+  AdsStatus.consentRequired => '광고 요청을 위한 개인정보 동의가 필요해요.',
+  AdsStatus.failed => '광고 확인을 마치지 못했어요. 다시 시도해 주세요.',
+  AdsStatus.cancelled => '광고 보기가 취소됐어요. 계정이 바뀌었다면 다시 열어 주세요.',
+  AdsStatus.pending => '광고 시청 확인이 아직 끝나지 않았어요. 잠시 후 시청 확인하기를 눌러 주세요.',
+  AdsStatus.verified => '광고 시청을 확인했어요. 보상은 아직 받지 않았어요.',
+  AdsStatus.consumed => '이미 보상을 받는 데 쓴 광고예요.',
+  AdsStatus.expired => '광고 시청을 확인할 수 있는 시간이 지났어요. 닫고 다시 열어 주세요.',
 };

@@ -98,25 +98,25 @@ class _SignInScreenState extends State<SignInScreen> {
   (String, String)? _status() {
     if (_starting) return ('sign_in_status', '로그인 연결 확인 중');
     if (_ageRequired) return ('sign_in_age_required', '만 14세 이상인지 확인해 주세요.');
-    if (_failed) return ('sign_in_error', '로그인을 시작하지 못했습니다. 다시 시도해 주세요.');
+    if (_failed) return ('sign_in_error', '로그인을 시작하지 못했어요. 다시 시도해 주세요.');
     final outcome = _outcome;
     if (outcome == null) return null;
     return switch (outcome.status) {
       SignInStatus.notConnected => ('sign_in_status', _unavailable),
-      SignInStatus.signedIn => ('sign_in_status', '로그인되었습니다.'),
-      SignInStatus.cancelled => ('sign_in_status', '로그인을 취소했습니다.'),
+      SignInStatus.signedIn => ('sign_in_status', '로그인했어요.'),
+      SignInStatus.cancelled => ('sign_in_status', '로그인을 취소했어요.'),
       SignInStatus.failed => (
         'sign_in_error',
         switch (outcome.code) {
           'configurationMissing' ||
           'unsupportedProvider' ||
           'missingIdToken' => _unavailable,
-          'invalidAttempt' => '로그인 요청이 만료되었습니다. 다시 시도해 주세요.',
-          'invalidToken' => '로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.',
+          'invalidAttempt' => '로그인 요청이 만료됐어요. 다시 시도해 주세요.',
+          'invalidToken' => '로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.',
           'networkError' => '네트워크 연결을 확인하고 다시 시도해 주세요.',
-          'serverError' => '서버에서 로그인을 확인하지 못했습니다. 다시 시도해 주세요.',
-          'sessionStorageError' => '로그인 정보를 기기에 저장하지 못했습니다. 다시 시도해 주세요.',
-          _ => '로그인을 완료하지 못했습니다. 다시 시도해 주세요.',
+          'serverError' => '로그인을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          'sessionStorageError' => '로그인 정보를 기기에 저장하지 못했어요. 다시 시도해 주세요.',
+          _ => '로그인을 완료하지 못했어요. 다시 시도해 주세요.',
         },
       ),
     };

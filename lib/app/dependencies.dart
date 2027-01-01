@@ -273,7 +273,7 @@ final accountDeletionProvider = Provider<AccountDeletion?>((ref) {
     deleteRemote: () async {
       try {
         await client.account.deleteAccount();
-        notice.value = '계정이 삭제되었습니다.';
+        notice.value = '계정을 삭제했어요.';
       } on ServerpodClientUnauthorized {
         notice.value = '인증이 만료되어 기기 정보를 정리했어요. 계정 삭제 여부는 다시 로그인해 확인해 주세요.';
         rethrow;
@@ -288,7 +288,7 @@ final accountDeletionProvider = Provider<AccountDeletion?>((ref) {
     revokeProviders: () async {
       if (!await providers.revoke()) {
         notice.value =
-            '계정이 삭제되었습니다. 일부 소셜 연결을 해제하지 못했어요. '
+            '계정을 삭제했어요. 일부 소셜 연결을 해제하지 못했어요. '
             '카카오계정·Google 계정의 연결된 앱 설정에서 직접 해제해 주세요.';
       }
     },
