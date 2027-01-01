@@ -73,6 +73,7 @@ class RecordsCalendarScreen extends StatefulWidget {
     this.loadSummary,
     this.loadQuiz,
     this.todayGoal,
+    this.readToday,
     this.holidayName = koreanHolidayName,
     super.key,
   });
@@ -99,12 +100,16 @@ class RecordsCalendarScreen extends StatefulWidget {
   final int? todayGoal;
   final HolidayNameOf holidayName;
 
+  /// The KST date now. Returning to the app on a later day moves today on.
+  final DateTime Function()? readToday;
+
   @override
   State<RecordsCalendarScreen> createState() => _RecordsCalendarScreenState();
 }
 
 class _RecordsCalendarScreenState extends State<RecordsCalendarScreen> {
-  late final DateTime today = _dateOf(widget.initialMonth);
+  late DateTime today = _dateOf(widget.initialMonth);
+  late final AppLifecycleListener lifecycle;
   late DateTime month = DateTime(today.year, today.month);
   RecordMonth? data;
   String? error;
@@ -124,6 +129,31 @@ class _RecordsCalendarScreenState extends State<RecordsCalendarScreen> {
   @override
   void initState() {
     super.initState();
+    lifecycle = AppLifecycleListener(onShow: moveToday);
+    unawaited(loadSummary());
+    unawaited(loadQuiz());
+    unawaited(load());
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// The app can sleep past midnight with this page open. A page still on
+  /// today follows it; a month or date being read stays.
+  void moveToday() {
+    final now = widget.readToday?.call();
+    if (now == null || _dateOf(now) == today) return;
+    setState(() {
+      final following = selected == today;
+      today = _dateOf(now);
+      if (following) {
+        month = DateTime(today.year, today.month);
+        selected = today;
+      }
+    });
     unawaited(loadSummary());
     unawaited(loadQuiz());
     unawaited(load());

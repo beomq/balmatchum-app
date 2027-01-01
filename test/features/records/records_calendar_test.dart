@@ -362,4 +362,66 @@ void main() {
     expect(cell(tester, 15).selected, isTrue);
     expect(find.byKey(const ValueKey('records_card_message')), findsOneWidget);
   });
+
+  for (final browsing in [false, true]) {
+    testWidgets('returning on a later day moves today on'
+        '${browsing ? ' but keeps the day being read' : ''}', (tester) async {
+      var now = today;
+      final months = <DateTime>[];
+      var summaries = 0;
+      await tester.pumpWidget(
+        host(
+          RecordsCalendarScreen(
+            initialMonth: today,
+            readToday: () => now,
+            loadMonth: (month) async {
+              months.add(month);
+              return RecordMonth(month: month, days: [at(4, steps: 4200)]);
+            },
+            loadSummary: () async {
+              summaries++;
+              return summary;
+            },
+            onOpenDay: (_) {},
+            onBack: () {},
+            onHome: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (browsing) {
+        await tester.tap(find.byKey(const ValueKey('records_day_4')));
+        await tester.pumpAndSettle();
+      }
+      void leaveAndReturn() {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      }
+
+      leaveAndReturn();
+      await tester.pumpAndSettle();
+      expect((months.length, summaries), (1, 1), reason: 'the same day');
+
+      now = DateTime(2027, 2, 1);
+      leaveAndReturn();
+      await tester.pumpAndSettle();
+      expect(summaries, 2);
+      if (browsing) {
+        expect(months.last, DateTime(2027, 1));
+        expect(find.textContaining('1월 4일'), findsOneWidget);
+        expect(find.textContaining('오늘'), findsNothing);
+      } else {
+        expect(months.last, DateTime(2027, 2));
+        expect(find.textContaining('2월 1일 (월) · 오늘'), findsOneWidget);
+      }
+    });
+  }
 }
