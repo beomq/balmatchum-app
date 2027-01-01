@@ -446,6 +446,57 @@ void main() {
       });
     });
 
+    for (final code in ['staleGeneration', 'snapshotConflict']) {
+      test('a stream another phone replaced registers anew on $code', () async {
+        await _rig((rig) async {
+          rig.replacedBy(generation: 2, code: code);
+          await rig.writeState({'generation': 1, 'revision': 3});
+          final result = await rig.upload.submit(
+            _observation(),
+            knownDay: _day(),
+            knownStreamGeneration: 2,
+          );
+          expect(result, isNotNull);
+          expect(rig.registeredOver, 2);
+          expect(rig.accepted.single.total, 5000);
+          expect(rig.accepted.single.revision, 1);
+          expect(rig.state['generation'], 3);
+          expect(rig.state['pending'], isNull);
+        });
+      });
+    }
+
+    for (final (stored, sent) in [(null, true), (3000, true), (9000, false)]) {
+      test('an unsent day over $stored steps from the other phone is '
+          '${sent ? 'sent' : 'left alone'}', () async {
+        await _rig((rig) async {
+          rig.replacedBy(generation: 2, code: 'staleGeneration');
+          rig.storedSteps = stored;
+          final pending = DailyStepInput(
+            date: '2026-10-18',
+            streamGeneration: 1,
+            revision: 3,
+            windowStart: DateTime.utc(2026, 10, 17, 15),
+            windowEnd: DateTime.utc(2026, 10, 18, 15),
+            observedAt: DateTime.utc(2026, 10, 18, 9),
+            total: 4000,
+            availability: 'confirmed',
+          );
+          await rig.writeState({
+            'generation': 1,
+            'revision': 3,
+            'pending': pending.toJson(),
+          });
+          await rig.upload.submit(_observation(), knownDay: _day());
+          expect(
+            [for (final i in rig.accepted) (i.date, i.total)],
+            [if (sent) ('2026-10-18', 4000), ('2026-10-19', 5000)],
+          );
+          expect(rig.state['pending'], isNull);
+        });
+      });
+    }
+
     test('two uploads share one client', () async {
       await _rig((rig) async {
         await rig.writeState({'generation': 1, 'revision': 0});
@@ -507,6 +558,19 @@ class _Rig {
   final calls = <String>[];
   int created = 0;
 
+  /// The server's stream; another phone moves it on with [replacedBy].
+  int generation = 0;
+  String? _refusal;
+  int? registeredOver;
+  int? storedSteps = 5000;
+  final accepted = <DailyStepInput>[];
+
+  /// Refuses this phone's earlier streams with [code], like the server.
+  void replacedBy({required int generation, required String code}) {
+    this.generation = generation;
+    _refusal = code;
+  }
+
   File get _file => File('${dir.path}/steps-${_auth('1').authUserId}.json');
   Map<String, dynamic> get state =>
       jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>;
@@ -524,7 +588,7 @@ Future<void> _rig(Future<void> Function(_Rig rig) body) =>
       late final _Rig rig;
       final subscription = server.listen((request) async {
         final name = request.uri.pathSegments.last;
-        await request.drain<void>();
+        final body = await utf8.decodeStream(request);
         rig.calls.add(name);
         request.response.headers.contentType = ContentType.json;
         switch (name) {
@@ -533,15 +597,35 @@ Future<void> _rig(Future<void> Function(_Rig rig) body) =>
               jsonEncode(
                 WalletView(
                   balance: 0,
-                  streamGeneration: 0,
+                  streamGeneration: rig.generation,
                   policyVersion: 'steps-v1-20261019',
                 ).toJson(),
               ),
             );
           case 'registerStepStream':
-            request.response.write('1');
+            rig.registeredOver =
+                (jsonDecode(body) as Map)['expectedGeneration'];
+            request.response.write('${++rig.generation}');
+          case 'submitSteps':
+            final input = DailyStepInput.fromJson(
+              (jsonDecode(body) as Map)['input'] as Map<String, dynamic>,
+            );
+            if (rig._refusal case final code?
+                when input.streamGeneration < rig.generation) {
+              request.response.statusCode = HttpStatus.badRequest;
+              request.response.write(
+                rig.client.serializationManager.encodeWithType(
+                  ProductException(code: code),
+                ),
+              );
+            } else {
+              rig.accepted.add(input);
+              request.response.write(jsonEncode(_day().toJson()));
+            }
           default:
-            request.response.write(jsonEncode(_day().toJson()));
+            request.response.write(
+              jsonEncode(_day().copyWith(steps: rig.storedSteps).toJson()),
+            );
         }
         await request.response.close();
       });
