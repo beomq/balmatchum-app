@@ -258,6 +258,11 @@ class ProductController extends ChangeNotifier {
         // which needs today's record. An account change, or no home shown
         // yet, still clears everything below.
         if (!_active || _snapshotDate == null) rethrow;
+        // A run that ended on an earlier day says nothing about today.
+        if (ProductRepository.dateKey(_snapshotDate!) !=
+            ProductRepository.dateKey(ProductRepository.today)) {
+          streak = null;
+        }
         error = '동기화를 완료하지 못했어요. 기기의 기록은 유지돼요.';
         return;
       }
