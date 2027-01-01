@@ -600,6 +600,10 @@ void main() {
       );
       // Settled with nothing granted is not "received".
       expect(of(today.copyWith(rewardStatus: 'settled')), HomeReward.open);
+      expect(
+        of(today.copyWith(deleted: true, rewardStatus: 'canceled')),
+        HomeReward.deleted,
+      );
       // Yesterday's settled record says nothing about today (KST change).
       expect(
         of(
@@ -615,6 +619,22 @@ void main() {
         ..today = null
         ..busy = false;
     });
+  });
+
+  testWidgets('a deleted today offers no points to receive', (tester) async {
+    final server = HomeServer();
+    server.today = server.today.copyWith(
+      deleted: true,
+      rewardStatus: 'canceled',
+      claimablePoints: 0,
+      adClaimablePoints: 0,
+      grantedPoints: 54,
+    );
+    await pumpHome(tester, product: productFor(server));
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey('home_reward'));
+    expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
+    expect(find.text('오늘 포인트 받기'), findsNothing);
   });
 
   testWidgets('progress: the ring shows the share, the bubble no number', (
