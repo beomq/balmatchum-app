@@ -1400,7 +1400,7 @@ class _WornList extends StatelessWidget {
                 _SetMark(mark),
               IconButton(
                 key: ValueKey('wardrobe_take_off_$slot'),
-                tooltip: '벗기기',
+                tooltip: '${item?.name ?? e.itemId} 벗기기',
                 onPressed: busy ? null : () => onTakeOff(slot),
                 icon: const Icon(Icons.close_rounded, size: 20),
               ),
