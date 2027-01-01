@@ -57,6 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: 'records',
               builder: (context, state) => RecordsCalendarScreen(
                 initialMonth: ProductRepository.today,
+                readToday: () => ProductRepository.today,
                 todayGoal: controller.state.goal,
                 loadMonth: ref.read(productControllerProvider).loadMonth,
                 loadSummary: ref
@@ -354,6 +355,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => RecordsCalendarScreen(
               key: ObjectKey(authenticated),
               initialMonth: ProductRepository.today,
+              readToday: () => ProductRepository.today,
               todayGoal: authenticated!.state.goal,
               loadMonth: ref
                   .read(authenticatedProductControllerProvider)!
