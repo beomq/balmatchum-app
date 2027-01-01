@@ -244,6 +244,7 @@ class ProductController extends ChangeNotifier {
     busy = true;
     error = null;
     notifyListeners();
+    var read = false;
     try {
       if (account == null) await repository.connectDevelopmentUser();
       _checkAccount();
@@ -261,6 +262,7 @@ class ProductController extends ChangeNotifier {
         error = '동기화를 완료하지 못했어요. 기기의 기록은 유지돼요.';
         return;
       }
+      read = true;
       _checkAccount();
       final observation = steps.result;
       if (observation != null &&
@@ -284,7 +286,9 @@ class ProductController extends ChangeNotifier {
       // Only a connected watch adds round trips of its own here.
       await watch?.resumeAndSync();
     } catch (_) {
-      disconnect();
+      // A lost upload leaves the home just read right; the next sync sends the
+      // kept steps again.
+      if (!_active || !read) disconnect();
       if (_active) error = '동기화를 완료하지 못했어요. 기기의 기록은 유지돼요.';
     } finally {
       busy = false;
