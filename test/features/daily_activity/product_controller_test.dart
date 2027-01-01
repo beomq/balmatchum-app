@@ -420,6 +420,7 @@ class _UploadRig {
   final AccountRepository repository;
   final ProductController controller;
   final HomeBootstrap bootstrap;
+  bool failUpload = false;
 }
 
 /// An account 'A' whose step uploads reach a local server that records each
@@ -435,6 +436,7 @@ Future<void> _uploadRig(
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(() => server.close(force: true));
   late final AccountRepository repository;
+  late final _UploadRig rig;
   final subscription = server.listen((request) async {
     final name = request.uri.pathSegments.last;
     if (name == 'claimDayWithAd') {
@@ -464,6 +466,11 @@ Future<void> _uploadRig(
     }
     await request.drain<void>();
     repository.calls.add(name);
+    if (rig.failUpload && name == 'submitSteps') {
+      request.response.statusCode = 500;
+      await request.response.close();
+      return;
+    }
     request.response.headers.contentType = ContentType.json;
     request.response.write(
       name == 'registerStepStream'
@@ -517,7 +524,8 @@ Future<void> _uploadRig(
     steps.dispose();
     client.close();
   });
-  await body(_UploadRig(repository, controller, bootstrap));
+  rig = _UploadRig(repository, controller, bootstrap);
+  await body(rig);
 }, _RealHttp());
 
 void main() {
@@ -977,6 +985,26 @@ void main() {
       });
     });
   }
+
+  test('a lost upload keeps the home read just before it', () async {
+    await _uploadRig((rig) async {
+      final controller = rig.controller;
+      rig.failUpload = true;
+      await controller.sync();
+      expect(rig.repository.calls, ['home', 'submitSteps']);
+      expect(controller.error, isNotNull);
+      expect(controller.connected, isTrue);
+      expect(controller.wallet!.balance, 42);
+      expect(controller.today, isNotNull);
+      expect(controller.streak, isNotNull);
+      expect(controller.wardrobeStore, isNotNull);
+
+      rig.failUpload = false;
+      await controller.sync();
+      expect(controller.error, isNull);
+      expect(controller.today!.steps, 9000);
+    });
+  });
 
   test('a failed first snapshot during sync has nothing to keep', () async {
     final repository = AccountRepository()..failRead = true;
