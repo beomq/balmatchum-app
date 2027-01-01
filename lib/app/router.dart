@@ -196,21 +196,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, notice, _) =>
                     SignInScreen(starter: signInStarter, notice: notice),
               )
-            : FirstMeetingScreen(
-                key: ObjectKey(authenticated),
-                controller: authenticated,
-                dailySteps: ref.read(dailyStepsControllerProvider),
-                product: authenticated.state.isComplete
-                    ? ref.read(authenticatedProductControllerProvider)
-                    : null,
-                quiz: authenticated.state.isComplete
-                    ? ref.read(authenticatedQuizControllerProvider)
-                    : null,
-                onOpenPhoto: () => context.push('/photo'),
-                onOpenRecords: () => context.push('/records'),
-                onOpenQuiz: () => context.push('/quiz'),
-                onOpenWardrobe: () => context.push('/wardrobe'),
-                onOpenSettings: () => context.push('/settings'),
+            // A router refresh keeps the page of an unchanged path, so the home
+            // itself listens for the profile that completes the meeting.
+            : ListenableBuilder(
+                listenable: authenticated,
+                builder: (context, _) => FirstMeetingScreen(
+                  key: ObjectKey(authenticated),
+                  controller: authenticated,
+                  dailySteps: ref.read(dailyStepsControllerProvider),
+                  product: authenticated.state.isComplete
+                      ? ref.read(authenticatedProductControllerProvider)
+                      : null,
+                  quiz: authenticated.state.isComplete
+                      ? ref.read(authenticatedQuizControllerProvider)
+                      : null,
+                  onOpenPhoto: () => context.push('/photo'),
+                  onOpenRecords: () => context.push('/records'),
+                  onOpenQuiz: () => context.push('/quiz'),
+                  onOpenWardrobe: () => context.push('/wardrobe'),
+                  onOpenSettings: () => context.push('/settings'),
+                ),
               ),
         routes: [
           GoRoute(
