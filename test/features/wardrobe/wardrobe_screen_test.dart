@@ -168,6 +168,7 @@ Widget screen({
   Future<void> Function()? subscribe,
   ThemeData? theme,
   VoidCallback? home,
+  bool pointsLeft = false,
 }) => MaterialApp(
   theme: theme,
   home: WardrobeScreen(
@@ -183,6 +184,7 @@ Widget screen({
     onSubscribe: subscribe ?? () async => subscribed++,
     onBack: () {},
     onHome: home ?? () {},
+    pointsLeftToday: () => pointsLeft,
   ),
 );
 
@@ -576,6 +578,26 @@ void main() {
     expect(home, 1);
     expect(actions, isEmpty);
   });
+
+  for (final (left, label) in [(true, '홈에서 걸음 포인트 받기'), (false, '홈으로 가기')]) {
+    testWidgets('short points lead home as "$label"', (tester) async {
+      await tester.pumpWidget(
+        screen(load: () async => snap(balance: 56), pointsLeft: left),
+      );
+      await settle(tester);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('wardrobe_set_action_winter')),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('wardrobe_purchase_earn')),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('points that just cover the price still buy', (tester) async {
     await tester.pumpWidget(screen(load: () async => snap(balance: 440)));

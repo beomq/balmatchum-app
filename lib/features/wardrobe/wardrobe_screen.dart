@@ -39,6 +39,7 @@ class WardrobeScreen extends StatefulWidget {
     required this.onHome,
     this.onSubscribe,
     this.cachedStore,
+    this.pointsLeftToday,
     super.key,
   });
 
@@ -56,6 +57,10 @@ class WardrobeScreen extends StatefulWidget {
 
   /// The last known wardrobe, shown while [loadWardrobe] runs.
   final api.WardrobeStore? cachedStore;
+
+  /// Whether the home still has points to receive today. Without them the way
+  /// home promises none.
+  final bool Function()? pointsLeftToday;
 
   @override
   State<WardrobeScreen> createState() => _WardrobeScreenState();
@@ -179,6 +184,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
   String get breed => widget.dog.id;
 
+  String get earnLabel =>
+      widget.pointsLeftToday?.call() ?? false ? '홈에서 걸음 포인트 받기' : '홈으로 가기';
+
   /// Subscribing happens on another page; on return the membership and any
   /// gift are read again from the server.
   Future<void> subscribe() async {
@@ -239,6 +247,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
           balance: store?.balance,
           thumbnail: thumbnail,
           onEarn: widget.onHome,
+          earnLabel: earnLabel,
         ),
       ) ==
       true;
@@ -406,7 +415,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                                         'wardrobe_earn_points',
                                       ),
                                       onPressed: widget.onHome,
-                                      child: const Text('홈에서 걸음 포인트 받기'),
+                                      child: Text(earnLabel),
                                     ),
                                   ),
                               ],
@@ -1438,6 +1447,7 @@ class _SpendDialog extends StatelessWidget {
     required this.balance,
     required this.thumbnail,
     required this.onEarn,
+    required this.earnLabel,
   });
 
   final String title;
@@ -1451,6 +1461,7 @@ class _SpendDialog extends StatelessWidget {
 
   /// Leads to today's points, offered instead of buying while points are short.
   final VoidCallback onEarn;
+  final String earnLabel;
 
   static const _unknown = '보유 포인트를 아직 확인하지 못했어요. 부족하면 사지 않고 알려 드려요.';
 
@@ -1575,7 +1586,7 @@ class _SpendDialog extends StatelessWidget {
                         if (short) onEarn();
                       },
                       child: Text(
-                        short ? '홈에서 걸음 포인트 받기' : '${formatCount(price)}P로 사기',
+                        short ? earnLabel : '${formatCount(price)}P로 사기',
                       ),
                     ),
                     OutlinedButton(

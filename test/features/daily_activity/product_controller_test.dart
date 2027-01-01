@@ -978,6 +978,22 @@ void main() {
     });
   }
 
+  test('today has points left only while its own record offers them', () {
+    final controller = accountController(AccountRepository());
+    bool left(DailyRecord? day) {
+      controller.today = day;
+      return controller.pointsLeftToday;
+    }
+
+    final offered = record().copyWith(date: _todayKey());
+    expect(left(null), isFalse);
+    expect(left(offered), isTrue);
+    expect(left(offered.copyWith(date: '2026-10-15')), isFalse);
+    final taken = offered.copyWith(claimablePoints: 0, adClaimablePoints: 0);
+    expect(left(taken), isFalse);
+    expect(left(taken.copyWith(adClaimablePoints: 20)), isTrue);
+  });
+
   test('a failed first snapshot during sync has nothing to keep', () async {
     final repository = AccountRepository()..failRead = true;
     final controller = accountController(repository);

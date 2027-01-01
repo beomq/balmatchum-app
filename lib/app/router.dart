@@ -126,6 +126,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (context, state) => WardrobeScreen(
                 dog: controller.state.candidate!,
                 cachedStore: ref.read(productControllerProvider).wardrobeStore,
+                pointsLeftToday: () =>
+                    ref.read(productControllerProvider).pointsLeftToday,
                 loadWardrobe: ref.read(productControllerProvider).loadWardrobe,
                 runAction: ref.read(productControllerProvider).wardrobeAction,
                 onBack: () => context.pop(),
@@ -322,6 +324,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 key: ObjectKey(authenticated),
                 dog: authenticated!.state.candidate!,
                 cachedStore: product.wardrobeStore,
+                pointsLeftToday: () => product.pointsLeftToday,
                 loadWardrobe: product.loadWardrobe,
                 runAction: product.wardrobeAction,
                 onSubscribe: () => context.push<void>('/billing'),
