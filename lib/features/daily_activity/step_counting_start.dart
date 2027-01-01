@@ -21,7 +21,12 @@ class StepCountingStart {
 
   /// Null for an install that already uploaded steps before this rule
   /// existed, so an app update never shrinks a day already being counted.
-  Future<DateTime?> read() => _value ??= _read();
+  Future<DateTime?> read() =>
+      _value ??= _read().onError<Exception>((error, stack) {
+        // Share the in-flight read, but let a later refresh retry a failed one.
+        _value = null;
+        Error.throwWithStackTrace(error, stack);
+      });
 
   Future<DateTime?> _read() async {
     final resolved = await directory();
