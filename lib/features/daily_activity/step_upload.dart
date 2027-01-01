@@ -52,13 +52,32 @@ class StepUpload {
     return pool.run(
       header,
       (value) => _StepAuthHeader(value, () => _checkAccount()),
-      (upload) => _submit(
-        observation,
-        upload,
-        checkAccount,
-        knownDay,
-        knownStreamGeneration,
-      ),
+      (upload) async {
+        try {
+          return await _submit(
+            observation,
+            upload,
+            checkAccount,
+            knownDay,
+            knownStreamGeneration,
+          );
+        } on ProductException catch (error) {
+          // Another phone of this account took the stream over, or a restored
+          // backup repeats its revisions. This phone is in use now, so it
+          // takes over once; otherwise every later upload fails the same way.
+          if (!{'staleGeneration', 'snapshotConflict'}.contains(error.code)) {
+            rethrow;
+          }
+          return _submit(
+            observation,
+            upload,
+            checkAccount,
+            knownDay,
+            null,
+            takeOver: true,
+          );
+        }
+      },
     );
   }
 
@@ -67,13 +86,20 @@ class StepUpload {
     Client upload,
     void Function() checkAccount,
     DailyRecord? knownDay,
-    int? knownStreamGeneration,
-  ) async {
+    int? knownStreamGeneration, {
+    bool takeOver = false,
+  }) async {
     final resolvedDirectory = await directory();
     final file = File('${resolvedDirectory.path}/steps-$accountId.json');
     var state = <String, dynamic>{};
     if (await file.exists()) {
       state = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    }
+    if (takeOver) {
+      state
+        ..remove('generation')
+        ..remove('registration')
+        ..remove('expectedGeneration');
     }
     Future<T> send<T>(Future<T> Function() call) {
       checkAccount();
@@ -106,14 +132,32 @@ class StepUpload {
       await persist();
     }
     if (state['pending'] != null) {
-      try {
-        await send(
-          () => upload.product.submitSteps(
-            DailyStepInput.fromJson(state['pending'] as Map<String, dynamic>),
-          ),
-        );
-      } on ProductException catch (error) {
-        if (error.code != 'dayDeleted') rethrow;
+      var pending = DailyStepInput.fromJson(
+        state['pending'] as Map<String, dynamic>,
+      );
+      var unsent = true;
+      if (pending.streamGeneration != state['generation']) {
+        // The other phone may have recorded more of that day meanwhile.
+        final stored = await send(() => upload.product.getDay(pending.date));
+        unsent = !stored.deleted && (stored.steps ?? -1) < pending.total!;
+        if (unsent) {
+          pending = pending.copyWith(
+            streamGeneration: state['generation'] as int,
+            revision: (state['revision'] as int) + 1,
+          );
+          state['revision'] = pending.revision;
+          state['pending'] = pending.toJson();
+          await persist();
+        }
+      }
+      if (unsent) {
+        try {
+          await send(() => upload.product.submitSteps(pending));
+        } on ProductException catch (error) {
+          // Neither a deleted day nor one outside the server's dates is ever
+          // taken; kept, it would stop every later day too.
+          if (!{'dayDeleted', 'invalidSnapshot'}.contains(error.code)) rethrow;
+        }
       }
       state.remove('pending');
       await persist();
