@@ -22,7 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../features/daily_activity/product_controller_test.dart'
     show AccountRepository;
-import '../features/first_meeting/home_a_test.dart' show HomeServer;
+import '../features/first_meeting/goal_step_test.dart' show atGoal;
+import '../features/first_meeting/home_a_test.dart' show HomeServer, todayKey;
 import '../features/quiz/authenticated_quiz_test.dart' show Quizzes;
 import '../features/first_meeting/domain/first_meeting_test.dart'
     show MemoryStorage;
@@ -88,6 +89,79 @@ void main() {
       meeting.dispose();
     },
   );
+
+  for (final restoring in [false, true]) {
+    testWidgets(
+      'first home loads rewards and quiz on profile ${restoring ? 'restore' : 'creation'}',
+      (tester) async {
+        if (appFlavor == 'dev') return;
+        final meeting = restoring
+            ? FirstMeetingController(
+                storage: MemoryStorage(),
+                profileRepository: Profiles()..current = view(),
+              )
+            : await atGoal(server: Profiles());
+        final repository = HomeServer()..balance = restoring ? 42 : 0;
+        final steps = DailyStepsController(
+          readSteps: () async =>
+              const DailyStepsResult(DailyStepsStatus.empty, null),
+        );
+        final product = ProductController(
+          repository,
+          steps,
+          null,
+          account: 'A',
+        );
+        final quizzes = Quizzes();
+        quizzes.current = quizzes.current.copyWith(date: todayKey);
+        final quiz = QuizController(quizzes, isCurrentAccount: () => true);
+        final container = ProviderContainer(
+          overrides: [
+            authenticatedMeetingControllerProvider.overrideWithValue(meeting),
+            authenticatedProductControllerProvider.overrideWithValue(product),
+            authenticatedQuizControllerProvider.overrideWithValue(quiz),
+            dailyStepsControllerProvider.overrideWithValue(steps),
+          ],
+        );
+        addTearDown(() {
+          container.dispose();
+          product.dispose();
+          quiz.dispose();
+          quizzes.client.close();
+          steps.dispose();
+          meeting.dispose();
+          repository.client.close();
+        });
+        await tester.pumpWidget(
+          MaterialApp.router(
+            theme: meetingTheme(),
+            routerConfig: container.read(routerProvider),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (!restoring) {
+          expect(repository.calls, isEmpty);
+          final start = find.byKey(const ValueKey('meeting_goal_start'));
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+        }
+        expect(meeting.state.isComplete, isTrue);
+        expect(find.text(restoring ? '42P' : '0P'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('home_tile_quiz_status')),
+          findsOneWidget,
+        );
+        expect(repository.calls.where((c) => c == 'home'), hasLength(1));
+        final reward = find.byKey(const ValueKey('home_reward'));
+        await tester.ensureVisible(reward);
+        await tester.tap(reward);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('reward_free_claim')), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets('returning from a quiz refreshes only the wallet once', (
     tester,
