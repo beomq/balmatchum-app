@@ -1049,6 +1049,27 @@ void main() {
     expect(controller.streak, isNotNull);
   });
 
+  test('a failed read on a later day leaves no old streak', () async {
+    final repository = AccountRepository();
+    final controller = accountController(repository);
+    String back(int days) => ProductRepository.dateKey(
+      ProductRepository.today.subtract(Duration(days: days)),
+    );
+    repository
+      ..snapshotDates.addAll([back(14), back(14)])
+      ..recentDays = [
+        for (var i = 14; i < 20; i++) record().copyWith(date: back(i)),
+      ];
+    await controller.refresh();
+    expect(controller.streak!.days, 6);
+
+    repository.failRead = true;
+    await controller.sync();
+    expect(controller.error, isNotNull);
+    expect(controller.wallet!.balance, 42);
+    expect(controller.streak, isNull);
+  });
+
   group('streak from the snapshot equals the 31-day read', () {
     DailyRecord recorded(int ago) => record().copyWith(
       date: ProductRepository.dateKey(
