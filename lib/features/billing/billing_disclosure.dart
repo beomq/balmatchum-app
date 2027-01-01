@@ -9,12 +9,15 @@ import '../../app/dependencies.dart';
 // running platform's store; tests override defaultTargetPlatform.
 bool get _apple => defaultTargetPlatform == TargetPlatform.iOS;
 
-/// What a purchase gives, one line each (guide 6.6): the benefit and its
-/// limits as they were, nothing added.
+/// What a purchase gives, one line each (guide 6.6): the ad-free benefit and
+/// its limit, then who gets a monthly gift, until when, and what stays after
+/// cancelling. The gift lines restate the server's rules (its WARDROBE_API.md).
 const billingBenefits = [
   '구매하면 보상과 추가 퀴즈에서 광고를 보지 않고 바로 받을 수 있어요.',
   '하루 받을 수 있는 횟수는 광고를 볼 때와 같아요.',
-  '월별 선물은 아직 제공하지 않아요.',
+  '선물이 있는 달에는 구독이나 평생 이용권으로 꾸미기 선물을 모든 색으로 받아요.',
+  '그달 선물은 말일까지예요. 지난 선물은 나중에 구매해도 받을 수 없어요.',
+  '해지해도 이용 기간에는 선물을 받고, 받은 선물은 계속 입힐 수 있어요.',
 ];
 
 String get billingRefund =>

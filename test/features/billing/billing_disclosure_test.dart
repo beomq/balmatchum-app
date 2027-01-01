@@ -24,7 +24,10 @@ const _googleRenewal =
 const _lifetime = '한 번만 결제하는 평생 이용 상품이에요. 다시 청구되지 않아요.';
 const _benefit =
     '구매하면 보상과 추가 퀴즈에서 광고를 보지 않고 바로 받을 수 있어요. '
-    '하루 받을 수 있는 횟수는 광고를 볼 때와 같아요. 월별 선물은 아직 제공하지 않아요.';
+    '하루 받을 수 있는 횟수는 광고를 볼 때와 같아요. '
+    '선물이 있는 달에는 구독이나 평생 이용권으로 꾸미기 선물을 모든 색으로 받아요. '
+    '그달 선물은 말일까지예요. 지난 선물은 나중에 구매해도 받을 수 없어요. '
+    '해지해도 이용 기간에는 선물을 받고, 받은 선물은 계속 입힐 수 있어요.';
 
 final _monthly = ProductDetails(
   id: 'test.monthly',
@@ -75,7 +78,7 @@ Future<void> _pick(WidgetTester tester, String id) async {
 
 /// The benefit lines as read aloud, in order, as one paragraph.
 String _benefits(WidgetTester tester) => [
-  for (var i = 0; i < 3; i++)
+  for (var i = 0; i < 5; i++)
     tester
         .widget<Text>(find.byKey(ValueKey('billing_benefit_$i')))
         .semanticsLabel,

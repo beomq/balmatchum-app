@@ -182,12 +182,12 @@ void main() {
   testWidgets('ready puts the benefit lines, the price cards and one '
       'purchase button first, in that order', (tester) async {
     await _open(tester);
-    final benefits = [for (var i = 0; i < 3; i++) _key('billing_benefit_$i')];
-    // The existing benefit and its limits, one line each, nothing added.
+    final benefits = [for (var i = 0; i < 5; i++) _key('billing_benefit_$i')];
+    // The benefit, its limit and the monthly gift's rules, one line each.
     expect([
       for (final line in benefits) tester.widget<Text>(line).semanticsLabel,
     ], billingBenefits);
-    expect(_keyed('billing_benefit_'), findsNWidgets(3));
+    expect(_keyed('billing_benefit_'), findsNWidgets(5));
     final lifetime = _key('billing_plan_test.lifetime');
     final monthly = _key('billing_plan_test.monthly');
     final buy = _key('billing_buy');
